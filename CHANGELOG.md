@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.77.1
+
+### Fixed
+
+- Updated the UI dependency and rebuilt the bundled admin SPA with
+  `@dskripchenko/ui` 1.67.3. Selecting text across the edge of a dialog no
+  longer closes it. The updated UI package also resolves its declarations
+  in TypeScript's `node16` and `nodenext` modes.
+
 ## 1.77.0
 
 ### Added

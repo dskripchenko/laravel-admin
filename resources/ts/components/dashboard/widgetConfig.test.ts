@@ -149,10 +149,9 @@ describe('WidgetConfigDialog — driven by the descriptions', () => {
     await city.setValue('Moscow')
     await add().trigger('click')
 
-    const [[item]] = w.emitted('add') as Array<[Record<string, unknown>]>
-    expect(item.type).toBe('weather')
-    expect(item.size).toBe(3)
-    expect(item.config).toEqual({ title: 'Forecast', city: 'Moscow', days: 3 })
+    const item = w.emitted('add')?.[0]?.[0]
+    expect(item).toMatchObject({ type: 'weather', size: 3 })
+    expect(item?.config).toEqual({ title: 'Forecast', city: 'Moscow', days: 3 })
   })
 
   it('opens a widget of a stored layout with its values and saves the same config', async () => {

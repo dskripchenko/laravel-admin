@@ -151,7 +151,7 @@ final class ScreenController extends ApiController
         // with its own validation) or say plainly what is missing.
         $required = $reflection->getNumberOfRequiredParameters();
         if (count($args) < $required) {
-            if ($required === 1 && $args === []) {
+            if ($required === 1) {
                 $args = [[]];
             } else {
                 return $this->error([
