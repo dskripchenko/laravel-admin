@@ -3,6 +3,9 @@ includes:
 
 parameters:
     level: 5
+    parallel:
+        # Testbench workers share and can regenerate the package manifest.
+        maximumNumberOfProcesses: 1
     paths:
         - src
     excludePaths:
