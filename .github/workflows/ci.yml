@@ -59,17 +59,19 @@ jobs:
         run: vendor/bin/pest --colors=always
 
   js:
-    name: Frontend
+    name: Frontend / Node ${{ matrix.node }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22', '24', '26']
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # npm 10.8 (Node 20) fails to resolve vitest's peer set without a lock
-          # («Cannot read properties of null (reading 'edgesOut')»); Node 22 ships npm 10.9.
-          node-version: '22'
+          node-version: ${{ matrix.node }}
 
       - name: Install
         # Library-пакет: package-lock.json не коммитится (см. .gitignore).
@@ -88,17 +90,25 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check the package
+        run: npm run check:package
+
+      # The checks below do not depend on the Node version; they run once.
       # The panel's own code, without the packages it loads on demand.
       - name: Bundle size budget
+        if: matrix.node == '22'
         run: npx size-limit
 
       - name: Prebuilt bundle is up to date
+        if: matrix.node == '22'
         run: npm run check:app
 
       - name: Prebuilt bundle builds
+        if: matrix.node == '22'
         run: npx vite build -c vite.app.config.ts --outDir /tmp/admin-app-check --emptyOutDir
 
       # Витрина компонентов: собирается на CI, чтобы сломанная история не
       # доехала незамеченной — смотреть её будут уже после, а чинить дорого.
       - name: Storybook build
+        if: matrix.node == '22'
         run: npm run storybook:build
