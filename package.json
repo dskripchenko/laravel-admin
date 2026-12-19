@@ -42,19 +42,34 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./quill": {
-      "types": "./dist/components/fields/wysiwyg/quill/index.d.ts",
-      "import": "./dist/quill.mjs",
-      "require": "./dist/quill.cjs"
+      "import": {
+        "types": "./dist/components/fields/wysiwyg/quill/index.d.ts",
+        "default": "./dist/quill.mjs"
+      },
+      "require": {
+        "types": "./dist/components/fields/wysiwyg/quill/index.d.cts",
+        "default": "./dist/quill.cjs"
+      }
     },
     "./tinymce": {
-      "types": "./dist/components/fields/wysiwyg/tinymce/index.d.ts",
-      "import": "./dist/tinymce.mjs",
-      "require": "./dist/tinymce.cjs"
+      "import": {
+        "types": "./dist/components/fields/wysiwyg/tinymce/index.d.ts",
+        "default": "./dist/tinymce.mjs"
+      },
+      "require": {
+        "types": "./dist/components/fields/wysiwyg/tinymce/index.d.cts",
+        "default": "./dist/tinymce.cjs"
+      }
     },
     "./style.css": "./dist/style.css",
     "./fonts/*": "./resources/fonts/*",
@@ -62,21 +77,23 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.test.d.ts",
     "resources/fonts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "dev": "vite build --watch",
-    "build": "vite build && vue-tsc --emitDeclarationOnly",
+    "build": "vite build && vue-tsc --emitDeclarationOnly && node scripts/fix-dts.mjs",
     "build:app": "vite build -c vite.app.config.ts && node scripts/app-source-hash.mjs --write",
     "check:app": "node scripts/app-source-hash.mjs --check",
-    "build:analyze": "ANALYZE=1 vite build && vue-tsc --emitDeclarationOnly",
+    "build:analyze": "ANALYZE=1 vite build && vue-tsc --emitDeclarationOnly && node scripts/fix-dts.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint resources/ts",
     "lint:fix": "eslint resources/ts --fix",
     "typecheck": "vue-tsc --noEmit",
+    "check:package": "npx -y publint@0.3.25 && npx -y -p @arethetypeswrong/cli@0.18.6 attw --pack . --profile node16 --entrypoints . ./quill ./tinymce",
     "size": "npm run build && size-limit",
     "preflight": "npm run lint && npm run typecheck && npm run test && npm run build",
     "prepublishOnly": "npm run build",
