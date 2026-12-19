@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- The README (English and Russian) notes a known TypeScript limitation: a
+  CommonJS project with `"module": "node16"` and `"skipLibCheck": false` gets
+  TS1479 in the package's `.d.cts` files, which re-export the ESM
+  declarations. `nodenext`, `bundler` or `skipLibCheck` avoid it.
+
 ## 1.77.1
 
 ### Fixed
