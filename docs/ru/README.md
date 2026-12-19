@@ -78,6 +78,14 @@ php artisan admin:install
 См. [подключение к существующему приложению](integration.md) — в том числе
 `admin:install --shared`, чтобы в админку входили ваши пользователи.
 
+### TypeScript
+
+npm-пакет содержит объявления типов для ESM (`.d.ts`) и CommonJS (`.d.cts`).
+Известное ограничение: CommonJS-проект с `"module": "node16"` и
+`"skipLibCheck": false` получает ошибку TS1479 в файлах `.d.cts` пакета,
+потому что они реэкспортируют ESM-объявления. С `"module": "nodenext"`,
+`"moduleResolution": "bundler"` или `"skipLibCheck": true` ошибки нет.
+
 ## Документация
 
 - [Быстрый старт](getting-started.md)

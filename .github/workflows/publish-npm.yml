@@ -19,6 +19,8 @@ jobs:
   publish:
     name: Publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -87,3 +89,50 @@ jobs:
           else
             echo "Публикация не потребовалась (${{ steps.decide.outputs.name }}@${{ steps.decide.outputs.version }})." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Create GitHub Release
+        if: steps.decide.outputs.publish == 'yes'
+        # Релиз — следствие публикации, а не её условие: всё, что здесь
+        # пропускается, пропускается зелёным, чтобы прогон не врал о реестре.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.decide.outputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$VERSION"
+          fi
+
+          # Ручная досылка может опубликовать версию, тег которой ещё не
+          # поставлен (или стоит только для Composer под другим именем).
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "Тега $TAG нет — релиз не создаём." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Релиз $TAG уже есть." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Раздел версии в CHANGELOG.md: от «## X.Y.Z» (допускаются
+          # «## [X.Y.Z]» и дата после версии) до следующего заголовка «## ».
+          awk -v ver="$VERSION" '
+            /^## / {
+              if (found) exit
+              h = $0
+              sub(/^## \[?/, "", h)
+              sub(/\]?([ \t].*)?$/, "", h)
+              if (h == ver) { found = 1; next }
+            }
+            found
+          ' CHANGELOG.md | sed -e '/./,$!d' > notes.md
+
+          if [ ! -s notes.md ]; then
+            echo "В CHANGELOG.md нет раздела $VERSION." > notes.md
+          fi
+
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          echo "Создан релиз $TAG." >> "$GITHUB_STEP_SUMMARY"

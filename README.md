@@ -79,6 +79,15 @@ Adding it to an application that already has users, its own API or a proxy?
 Read [Adding the admin to an existing application](docs/en/integration.md) —
 including `admin:install --shared`, which lets your existing users sign in.
 
+### TypeScript
+
+The npm package ships declarations for ESM (`.d.ts`) and CommonJS
+(`.d.cts`). Known limitation: a CommonJS project compiled with
+`"module": "node16"` and `"skipLibCheck": false` gets TS1479 in the
+package's `.d.cts` files, because they re-export the ESM declarations.
+`"module": "nodenext"`, `"moduleResolution": "bundler"` or
+`"skipLibCheck": true` avoid the error.
+
 ## Documentation
 
 - [Getting started](docs/en/getting-started.md)
