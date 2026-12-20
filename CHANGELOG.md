@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.78.0
+
 ### Added
 
 - **`Field\Sheet` and `Infolist\SheetEntry`: spreadsheets in forms.** The
