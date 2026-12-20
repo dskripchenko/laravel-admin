@@ -745,6 +745,52 @@ Ein unbekannter Modus oder eine leere Liste werfen `InvalidArgumentException`.
 `ValidationRulesExporter` fügt `string` hinzu. Auf der Ansichtsseite wird der
 Wert als Markdown gezeichnet (`MarkdownEntry`), samt der Blocksprachen.
 
+### Sheet
+
+Eine Tabellenkalkulation, der `SheetEditor` von
+[@dskripchenko/sheet](https://github.com/dskripchenko/sheet): Formeln,
+Zahlenformate, bedingte Formatierung, Datenprüfung, Diagramme, fixierte
+Bereiche, verbundene Zellen, Filter sowie Öffnen und Speichern von
+`.xlsx`- und CSV-Dateien über die Symbolleiste. Der Wert ist die Arbeitsmappe
+als JSON — dasselbe Dokument, das `Session::toJSON()` des Pakets schreibt. Es
+gehört in eine `JSON`-Spalte oder in `TEXT` / `MEDIUMTEXT` (große Mappen
+brauchen Letzteres). Das Feld sendet einen JSON-String; hält der Datensatz
+schon ein Objekt (ein `array`-Cast bei einem Datensatz mit Wert), schreibt es
+ein Objekt zurück — eine solche Spalte braucht eine Standard-Mappe, oder nehmen
+Sie eine einfache Textspalte. Das Paket wird nur geladen, wenn ein Formular das
+Feld hat.
+
+```php
+use Dskripchenko\LaravelAdmin\Field\Sheet;
+
+Sheet::make('budget')
+    ->title('Budget')
+    ->height(560)
+    ->currency('€')
+    ->fileName('budget-2026')
+    ->maxSize(1024 * 1024),
+```
+
+| Methode | Wirkung |
+|---|---|
+| `height(int\|string)` | Höhe des Editors; standardmäßig 480px |
+| `toolbar(bool)`, `formulaBar(bool)`, `tabs(bool)`, `statusBar(bool)` | Einen Teil der Oberfläche zeigen oder verbergen; alles standardmäßig an |
+| `currency(string)` | Das Symbol, das die Währungsschaltfläche der Symbolleiste schreibt |
+| `fileName(string)` | Der Name ohne Endung der Dateien, die der Editor speichert |
+| `maxSize(int $bytes)` | Die größte Mappe, die der Server annimmt, in Bytes JSON; standardmäßig 5 MB. Innerhalb der Spalte bleiben |
+| `readonly()`, `disabled()` | Der Editor wird zur Ansicht |
+
+`ValidationRulesExporter` fügt die Regel `SheetWorkbook` hinzu: ein JSON-Objekt
+(oder ein schon dekodiertes Array) mit `"version": 1` und 1 bis 256 Blättern
+mit eindeutigen Namen, innerhalb der Größenbegrenzung. Geprüft wird nur die
+Form; was in einer Zelle, einem Diagramm oder einem Stil falsch ist, weist der
+eigene Parser des Editors beim Öffnen der Mappe zurück. Für einen eigenen
+Validator: `'budget' => ['required', Sheet::rule()]` oder
+`Sheet::rule(maxBytes: 512 * 1024)`.
+
+Auf der Ansichtsseite zeigt `SheetEntry` das Feld schreibgeschützt (Gitter mit
+Formaten und Diagrammen, Blattregister).
+
 ## Siehe auch
 
 - [Resources](concepts/resources.md)

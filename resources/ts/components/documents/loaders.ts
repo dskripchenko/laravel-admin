@@ -16,6 +16,7 @@ export type DrawioModule = typeof import('@dskripchenko/drawio')
 export type OpenApiModule = typeof import('@dskripchenko/openapi/vue')
 export type MarkdownEditorModule = typeof import('@dskripchenko/markdown-editor')
 export type BoardVueModule = typeof import('@dskripchenko/board/vue')
+export type SheetVueModule = typeof import('@dskripchenko/sheet/vue')
 
 /**
  * The part of @dskripchenko/realtime (the laravel-realtime browser client) the
@@ -48,6 +49,7 @@ let drawio: Promise<DrawioModule> | null = null
 let openapi: Promise<OpenApiModule> | null = null
 let markdownEditor: Promise<MarkdownEditorModule> | null = null
 let boardVue: Promise<BoardVueModule> | null = null
+let sheetVue: Promise<SheetVueModule> | null = null
 let realtime: Promise<RealtimeModule> | null = null
 
 /** A failed download may succeed on the next attempt: the cache forgets it. */
@@ -85,6 +87,11 @@ export function setOpenApiLoader(loader: (() => Promise<OpenApiModule>) | null):
 export function setBoardLoaders(loaders: { board?: () => Promise<BoardVueModule>; realtime?: () => Promise<RealtimeModule> } | null): void {
   boardVue = loaders?.board ? loaders.board() : null
   realtime = loaders?.realtime ? loaders.realtime() : null
+}
+
+/** @internal Replaces the dynamic import, for tests. */
+export function setSheetLoader(loader: (() => Promise<SheetVueModule>) | null): void {
+  sheetVue = loader ? loader() : null
 }
 
 export function setMarkdownEditorLoader(loader: (() => Promise<MarkdownEditorModule>) | null): void {
@@ -144,6 +151,17 @@ export function loadMarkdownEditor(): Promise<MarkdownEditorModule> {
     },
   )
   return markdownEditor
+}
+
+/** The spreadsheet editor and viewer (Field\\Sheet, SheetEntry) with their styles. */
+export function loadSheetVue(): Promise<SheetVueModule> {
+  sheetVue ??= remember(
+    Promise.all([import('@dskripchenko/sheet/vue'), import('@dskripchenko/sheet/style.css')]).then(([m]) => m),
+    () => {
+      sheetVue = null
+    },
+  )
+  return sheetVue
 }
 
 /** The collaborative board's editor (Layout::board, the board widget) with its styles. */

@@ -813,5 +813,15 @@
     "Импорт в этот раздел не предусмотрен": "This section does not accept imports",
     "Импорт читает файлы только с диска :disk": "The import reads files from the :disk disk only",
     "Файл не может быть отдан: диск или папка не разрешены в admin.uploads.servable_disks": "The file cannot be served: the disk or folder is not allowed in admin.uploads.servable_disks",
-    "Пользователь не может войти в панель: вход под ним невозможен": "The user cannot sign in to the panel, so you cannot sign in as them"
+    "Пользователь не может войти в панель: вход под ним невозможен": "The user cannot sign in to the panel, so you cannot sign in as them",
+    "Книга должна быть JSON-строкой или объектом.": "The workbook must be a JSON string or an object.",
+    "Книга слишком большая: не более :max КБ.": "The workbook is too large: :max KB at most.",
+    "Книга не читается как JSON: :error": "The workbook is not readable JSON: :error",
+    "Книга должна быть JSON-объектом.": "The workbook must be a JSON object.",
+    "Неизвестная версия книги: нужна :version.": "Unknown workbook version: :version is needed.",
+    "В книге должно быть от 1 до :max листов.": "A workbook must have from 1 to :max sheets.",
+    "У каждого листа должно быть имя.": "Every sheet must have a name.",
+    "Имя листа повторяется: :name.": "The sheet name is repeated: :name.",
+    "Ячейки листа :name должны быть объектом.": "The cells of the sheet :name must be an object.",
+    "Не удалось загрузить редактор таблиц": "Failed to load the spreadsheet editor"
 }

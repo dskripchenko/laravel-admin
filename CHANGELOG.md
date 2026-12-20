@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`Field\Sheet` and `Infolist\SheetEntry`: spreadsheets in forms.** The
+  field is the editor of [@dskripchenko/sheet](https://github.com/dskripchenko/sheet)
+  (formulas, number formats, conditional formats, validation, charts, and
+  `.xlsx` and CSV import and export in its toolbar); the value is the
+  workbook as JSON, a string or an object, whichever the record holds.
+  `SheetWorkbook` (added by the rules exporter) checks the shape and a size
+  cap (`maxSize()`, 5 MB by default). On a view page the field is drawn
+  read-only by `SheetEntry`. The package is a new dependency, loaded only
+  when a screen has the field or the entry.
+
 ### Documentation
 
 - The README (English and Russian) notes a known TypeScript limitation: a

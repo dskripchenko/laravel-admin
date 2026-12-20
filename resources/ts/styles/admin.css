@@ -852,7 +852,8 @@
   min-width: 0;
 }
 .admin-editor-field--bpmn,
-.admin-editor-field--dmn {
+.admin-editor-field--dmn,
+.admin-editor-field--sheet {
   border: 1px solid var(--uid-border-default, var(--uid-border-subtle));
   border-radius: var(--uid-radius-md);
   overflow: hidden;
@@ -861,7 +862,8 @@
 .admin-editor-field--markup { overflow-x: auto; }
 .admin-editor-field--markup.admin-editor-field--fixed { overflow: auto; }
 .admin-editor-field--invalid.admin-editor-field--bpmn,
-.admin-editor-field--invalid.admin-editor-field--dmn { border-color: var(--uid-danger); }
+.admin-editor-field--invalid.admin-editor-field--dmn,
+.admin-editor-field--invalid.admin-editor-field--sheet { border-color: var(--uid-danger); }
 .admin-editor-field__editor { width: 100%; height: 100%; }
 
 /*
