@@ -757,6 +757,49 @@ An unknown mode or an empty list throws `InvalidArgumentException`.
 `ValidationRulesExporter` adds `string`. On the view page the value is
 rendered as Markdown (`MarkdownEntry`), the block languages included.
 
+### Sheet
+
+A spreadsheet, [@dskripchenko/sheet](https://github.com/dskripchenko/sheet)'s
+`SheetEditor`: formulas, number formats, conditional formats, data validation,
+charts, frozen panes, merged cells, filters, and opening and saving `.xlsx`
+and CSV files from the toolbar. The value is the workbook as JSON — the same
+document the package's `Session::toJSON()` writes. Keep it in a `JSON` column,
+or in `TEXT` / `MEDIUMTEXT` (big workbooks need the latter). The field
+submits a JSON string; when the record already holds an object (an `array`
+cast on a record that has a value), it writes an object back — give such a
+column a default workbook, or use a plain text column. The package is
+loaded only when a form has the field.
+
+```php
+use Dskripchenko\LaravelAdmin\Field\Sheet;
+
+Sheet::make('budget')
+    ->title('Budget')
+    ->height(560)
+    ->currency('€')
+    ->fileName('budget-2026')
+    ->maxSize(1024 * 1024),
+```
+
+| Method | Effect |
+|---|---|
+| `height(int\|string)` | The editor's height; 480px by default |
+| `toolbar(bool)`, `formulaBar(bool)`, `tabs(bool)`, `statusBar(bool)` | Show or hide a part of the interface; all on by default |
+| `currency(string)` | The symbol the toolbar's currency button writes |
+| `fileName(string)` | The name, without extension, of the files the editor saves |
+| `maxSize(int $bytes)` | The largest workbook the server accepts, in bytes of JSON; 5 MB by default. Keep it within the column |
+| `readonly()`, `disabled()` | The editor becomes a viewer |
+
+`ValidationRulesExporter` adds the `SheetWorkbook` rule: a JSON object (or a
+decoded array) with `"version": 1` and from 1 to 256 sheets, each with a
+unique name, within the size cap. It checks the shape only; the editor's own
+parser refuses what is wrong inside a cell, a chart or a style when it opens
+the workbook. For a validator of your own: `'budget' => ['required', Sheet::rule()]`,
+or `Sheet::rule(maxBytes: 512 * 1024)`.
+
+On the view page the field is shown read-only by `SheetEntry` (the grid, its
+formats and charts, the sheet tabs).
+
 ## See also
 
 - [Resources](concepts/resources.md)

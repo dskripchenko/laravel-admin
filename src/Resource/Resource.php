@@ -58,7 +58,7 @@ abstract class Resource
         'date_range', 'morph_switcher', 'group', 'resource_picker', 'flow',
         // Editors drawn read-only: the BPMN/DMN viewers, the kit's kanban and
         // calendar, the rendered Markdown.
-        'bpmn', 'dmn', 'kanban', 'calendar', 'markdown_editor',
+        'bpmn', 'dmn', 'kanban', 'calendar', 'markdown_editor', 'sheet',
         // A file: its link, and a player for audio and video.
         'file',
         // Fields whose stored value is a key: the view shows the option's label.
@@ -1025,7 +1025,7 @@ abstract class Resource
      *  - the fields whose value means little as plain text — markdown, code,
      *    rating, radio, tree_select, cascader, date_range, morph_switcher,
      *    group, resource_picker, flow, the bpmn/dmn/kanban/calendar/
-     *    markdown_editor editors, file (its link, and a player for audio and
+     *    markdown_editor/sheet editors, file (its link, and a player for audio and
      *    video) — render as a FieldEntry, drawn by the SPA's view of that
      *    field type;
      *  - `hidden` fields are left out.

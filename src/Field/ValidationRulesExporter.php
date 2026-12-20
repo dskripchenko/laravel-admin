@@ -24,6 +24,7 @@ use Dskripchenko\LaravelAdmin\Field\Rules\ResourceRecordsExist;
  *      - flow → `array` plus the shape of the process model (FlowModel)
  *      - bpmn/dmn → `string` plus the model file's XML: safe parsing, the
  *        root and its namespace, the size cap (BpmnModel / DmnModel)
+ *      - sheet → the shape of the workbook's JSON and the size cap (SheetWorkbook)
  *      - kanban/calendar → `string`, `max:` (the markup's length cap)
  *      - markdown_editor → `string`
  *
@@ -61,6 +62,10 @@ final class ValidationRulesExporter
             if ($field instanceof Flow) {
                 // The editor's model: its shape, and its node types when the
                 // field has a palette.
+                $rules[] = $field->modelRule();
+            }
+            if ($field instanceof Sheet) {
+                // A workbook of the spreadsheet editor: its shape and the size cap.
                 $rules[] = $field->modelRule();
             }
             if ($field instanceof XmlModelField) {

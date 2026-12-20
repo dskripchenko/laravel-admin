@@ -250,6 +250,14 @@ Entry types: `TextEntry`, `BadgeEntry`, `IconEntry`, `KeyValueEntry`,
 
 `BpmnEntry` and `DmnEntry` draw a stored BPMN or DMN file read-only with the viewers of the [BPMN and DMN layouts](#documents-diagrams-bpmn-dmn-drawio-asyncapi) (the view of the [`Bpmn` and `Dmn` fields](fields-reference.md#bpmn-and-dmn)): `BpmnEntry::make('process_xml')->height(420)->highlight(['Task_approve'])`, `->diagram()`; `DmnEntry::make('rules_xml')->decision('Decision_discount')`. `KanbanEntry` and `CalendarEntry` draw stored markup read-only, without editing or a lock (the view of the [`Kanban` and `Calendar` fields](fields-reference.md#kanban-and-calendar)): `KanbanEntry::make('board')->height(420)`, `CalendarEntry::make('schedule')->initialView('agenda')` (also `date()` and `views()`, checked as in [`Layout::calendar()`](#kanban-and-calendar)). `MarkdownEntry` renders stored Markdown, the block languages included (the view of the `Markdown` and [`MarkdownEditor`](fields-reference.md#markdowneditor) fields): `MarkdownEntry::make('body')`. An empty value shows a dash.
 
+`SheetEntry` draws a stored workbook read-only with `SheetView` of
+[@dskripchenko/sheet](https://github.com/dskripchenko/sheet): the grid with its
+formats, merged cells, conditional formats and charts, and the sheet tabs (the
+view of the [`Sheet` field](fields-reference.md#sheet)):
+`SheetEntry::make('budget')->height(420)->tabs(false)->formulaBar(false)`. The
+value is the workbook's JSON, a string or an object. An empty value shows a
+dash.
+
 `VideoEntry` and `AudioEntry` play a file of the record — a URL, a storage path (with `disk()`), an uploaded file or a list: `AudioEntry::make('call_recording')->disk('local')` (the one-line mini player; `->full()->waveform()` for the full one), `VideoEntry::make('clip_path')->disk('public')->posterFrom('cover_path')`. See [Video and Audio](#video-and-audio-media-players).
 
 On a custom Screen the entries read the screen's state.

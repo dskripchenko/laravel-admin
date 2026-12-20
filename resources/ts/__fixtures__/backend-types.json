@@ -34,6 +34,7 @@
         "repeater",
         "resource_picker",
         "select",
+        "sheet",
         "slider",
         "slug",
         "switch",
@@ -113,6 +114,7 @@
         "markdown",
         "relation",
         "repeatable",
+        "sheet",
         "text",
         "video"
     ],

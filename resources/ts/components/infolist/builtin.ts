@@ -38,6 +38,7 @@ import BpmnEntry from './BpmnEntry.vue'
 import DmnEntry from './DmnEntry.vue'
 import KanbanEntry from './KanbanEntry.vue'
 import CalendarEntry from './CalendarEntry.vue'
+import SheetEntry from './SheetEntry.vue'
 
 export function registerBuiltinInfolistEntries(): void {
   registerInfolistEntries({
@@ -115,5 +116,7 @@ export function registerBuiltinInfolistEntries(): void {
     calendar: CalendarEntry,
     // Field\MarkdownEditor stores Markdown: rendered like Field\Markdown.
     markdown_editor: MarkdownEntry,
+    // A workbook, read-only: Infolist\SheetEntry and the view of Field\Sheet.
+    sheet: SheetEntry,
   })
 }

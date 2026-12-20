@@ -76,6 +76,8 @@ export default defineConfig({
         /^@dskripchenko\/realtime($|\/)/,
         // Loaded on demand by Field\MarkdownEditor.
         /^@dskripchenko\/markdown-editor($|\/)/,
+        // Loaded on demand by Field\Sheet and SheetEntry.
+        /^@dskripchenko\/sheet($|\/)/,
         /^@tiptap\//,
         'marked',
         // The WYSIWYG peer deps: used by TinymceField/QuillField and supplied by

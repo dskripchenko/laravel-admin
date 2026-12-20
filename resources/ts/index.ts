@@ -335,6 +335,7 @@ export {
   KanbanField,
   CalendarField,
   MarkdownEditorField,
+  SheetField,
   RowsLayout,
   ColumnsLayout,
   SectionLayout,

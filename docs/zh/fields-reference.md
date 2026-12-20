@@ -604,6 +604,43 @@ MarkdownEditor::make('body')
 
 未知模式或空列表会抛出 `InvalidArgumentException`。`ValidationRulesExporter` 会添加 `string`。在查看页上，值以渲染后的 Markdown 显示（`MarkdownEntry`），代码块语言也一并绘制。
 
+### Sheet
+
+电子表格，即 [@dskripchenko/sheet](https://github.com/dskripchenko/sheet) 的
+`SheetEditor`：公式、数字格式、条件格式、数据验证、图表、冻结窗格、合并单元格、筛选，
+以及在工具栏中打开和保存 `.xlsx` 与 CSV 文件。值是 JSON 格式的工作簿，与该包
+`Session::toJSON()` 写出的文档相同。可存入 `JSON` 列，或 `TEXT` / `MEDIUMTEXT` 列
+（大工作簿需要后者）。该字段提交 JSON 字符串；如果记录里已经是对象（对已有值的记录使用
+`array` 类型转换），它会写回对象——这样的列需要一个默认工作簿，或改用普通文本列。
+只有表单中有该字段时才会加载这个包。
+
+```php
+use Dskripchenko\LaravelAdmin\Field\Sheet;
+
+Sheet::make('budget')
+    ->title('预算')
+    ->height(560)
+    ->currency('¥')
+    ->fileName('budget-2026')
+    ->maxSize(1024 * 1024),
+```
+
+| 方法 | 作用 |
+|---|---|
+| `height(int\|string)` | 编辑器的高度；默认 480px |
+| `toolbar(bool)`、`formulaBar(bool)`、`tabs(bool)`、`statusBar(bool)` | 显示或隐藏界面的某一部分；默认全部开启 |
+| `currency(string)` | 工具栏货币按钮写入的符号 |
+| `fileName(string)` | 编辑器保存文件时用的名字（不含扩展名） |
+| `maxSize(int $bytes)` | 服务器接受的最大工作簿，按 JSON 字节计；默认 5 MB。请控制在列的容量之内 |
+| `readonly()`、`disabled()` | 编辑器变为查看器 |
+
+`ValidationRulesExporter` 会加入 `SheetWorkbook` 规则：一个 JSON 对象（或已解码的数组），
+带 `"version": 1`，有 1 到 256 张名称互不相同的工作表，且不超过大小上限。它只检查结构；
+单元格、图表或样式内部的错误，会在编辑器打开工作簿时由其自带的解析器拒绝。
+自定义验证器可用：`'budget' => ['required', Sheet::rule()]`，或 `Sheet::rule(maxBytes: 512 * 1024)`。
+
+在查看页面上，该字段由 `SheetEntry` 只读显示（带格式和图表的表格、工作表标签）。
+
 ## 另请参阅
 
 - [Resources](concepts/resources.md)
