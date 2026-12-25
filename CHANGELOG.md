@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.81.1
+
+### Fixed
+
+- **The bottom corners of a list's table are rounded.** The panel rounds only
+  the bottom corners of the table's wrap, but the rows were not clipped to
+  them and their square background stuck out over the border. The fix is in
+  `@dskripchenko/ui` 1.70.1 (`UidTable`: the scroll box takes the wrap's
+  `border-radius`), which the panel now requires.
+
 ## 1.81.0
 
 ### Changed
