@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Dskripchenko\LaravelAdmin\Export;
 
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Writer\XLSX\Writer;
+use Dskripchenko\PhpExcel\Style\Style;
+use Dskripchenko\PhpExcel\Xlsx\Writer;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The XLSX export, through openspout.
+ * The XLSX export, through php-excel (dskripchenko/php-excel, MIT).
  *
- * AdminServiceProvider registers it only when the `openspout/openspout`
- * package is installed; without it this class is never loaded and the format
- * list holds csv alone.
+ * AdminServiceProvider registers it only when the package is installed;
+ * without it this class is never loaded and the format list holds csv and
+ * json.
  *
- * openspout writes in a stream, so it scales to hundreds of thousands of rows
- * without a noticeable memory footprint.
+ * php-excel writes into the response as a stream, so it scales to hundreds of
+ * thousands of rows without a noticeable memory footprint.
  */
 final class XlsxExporter implements Exporter
 {
@@ -40,7 +40,7 @@ final class XlsxExporter implements Exporter
     {
         if (! class_exists(Writer::class)) {
             throw new RuntimeException(
-                'XLSX export requires openspout/openspout — composer require openspout/openspout',
+                'XLSX export requires dskripchenko/php-excel — composer require dskripchenko/php-excel',
             );
         }
 
@@ -48,10 +48,10 @@ final class XlsxExporter implements Exporter
 
         return new StreamedResponse(
             function () use ($rows, $columns): void {
-                $writer = new Writer;
-                $writer->openToFile('php://output');
+                $book = Writer::toOutput();
+                $sheet = $book->addSheet('Sheet1');
 
-                $writer->addRow(Row::fromValues(array_values($columns)));
+                $sheet->addRow(array_values($columns), Style::new()->bold());
 
                 foreach ($rows as $row) {
                     $values = [];
@@ -61,10 +61,10 @@ final class XlsxExporter implements Exporter
                             ? $value
                             : json_encode($value, JSON_UNESCAPED_UNICODE);
                     }
-                    $writer->addRow(Row::fromValues($values));
+                    $sheet->addRow($values);
                 }
 
-                $writer->close();
+                $book->close();
             },
             200,
             [

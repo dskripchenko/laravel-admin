@@ -44,9 +44,31 @@ it('ExporterRegistry has built-in csv exporter', function (): void {
     expect($registry->get('csv'))->toBeInstanceOf(CsvExporter::class);
 });
 
-it('ExporterRegistry registers xlsx when openspout installed', function (): void {
-    expect(class_exists(OpenSpout\Writer\XLSX\Writer::class))->toBeTrue();
+it('ExporterRegistry registers xlsx when php-excel installed', function (): void {
+    expect(class_exists(Dskripchenko\PhpExcel\Xlsx\Writer::class))->toBeTrue();
     expect(app(ExporterRegistry::class)->has('xlsx'))->toBeTrue();
+});
+
+it('XlsxExporter writes a workbook with a bold header, escaped text, numbers and JSON for arrays', function (): void {
+    $response = (new XlsxExporter)->export(
+        [['n' => 42, 'name' => 'Tom & "Jerry" <cat>', 'tags' => ['a', 'б']], ['n' => 1.5, 'name' => "bell\x07 ring", 'tags' => null]],
+        ['n' => 'Number', 'name' => 'Имя', 'tags' => 'Tags'],
+        'report',
+    );
+    ob_start();
+    $response->sendContent();
+    $bytes = (string) ob_get_clean();
+
+    $path = tempnam(sys_get_temp_dir(), 'xlsx');
+    file_put_contents($path, $bytes);
+    $rows = iterator_to_array(Dskripchenko\PhpExcel\Xlsx\Reader::open($path)->rows());
+    @unlink($path);
+
+    expect($response->headers->get('Content-Disposition'))->toContain('report.xlsx')
+        ->and($rows[1])->toBe(['Number', 'Имя', 'Tags'])
+        ->and($rows[2])->toBe([42, 'Tom & "Jerry" <cat>', '["a","б"]'])
+        ->and($rows[3][0])->toBe(1.5)
+        ->and($rows[3][1])->toContain('bell')->toContain('ring');
 });
 
 it('ExporterRegistry::get throws on unknown format', function (): void {

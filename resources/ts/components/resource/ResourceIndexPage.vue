@@ -347,8 +347,8 @@ async function onBulkDelete(): Promise<void> {
  *
  * Which formats are available depends on the composer packages installed:
  *   - csv / json — always, no dependencies
- *   - xlsx       — openspout/openspout
- *   - pdf        — mpdf/mpdf or dompdf/dompdf
+ *   - xlsx       — dskripchenko/php-excel
+ *   - pdf        — dskripchenko/php-pdf
  */
 async function onExport(format: string = 'csv'): Promise<void> {
   emit('header-action', 'export')

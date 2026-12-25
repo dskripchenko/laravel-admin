@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Dskripchenko\LaravelAdmin\Import;
 
 use Illuminate\Support\Facades\Storage;
-use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use RuntimeException;
 
 /**
@@ -83,38 +82,27 @@ final class ImportPreviewService
      */
     private function previewXlsx(string $localPath): array
     {
-        if (! class_exists(XlsxReader::class)) {
+        if (! XlsxRows::available()) {
             throw new RuntimeException(
-                'XLSX preview requires openspout/openspout — composer require openspout/openspout',
+                'XLSX preview requires dskripchenko/php-excel — composer require dskripchenko/php-excel',
             );
         }
-
-        $reader = new XlsxReader;
-        $reader->open($localPath);
 
         $headers = [];
         $sample = [];
         $count = 0;
-        foreach ($reader->getSheetIterator() as $sheet) {
-            foreach ($sheet->getRowIterator() as $rowIndex => $row) {
-                /** @var \OpenSpout\Common\Entity\Row $row */
-                $values = array_map(
-                    static fn ($cell): string => (string) $cell->getValue(),
-                    $row->getCells(),
-                );
-                if ($rowIndex === 1) {
-                    $headers = array_values(array_filter($values, static fn ($v): bool => $v !== ''));
+        foreach (XlsxRows::read($localPath) as $line => $cells) {
+            $values = array_map(static fn ($cell): string => (string) $cell, $cells);
+            if ($line === 1) {
+                $headers = array_values(array_filter($values, static fn ($v): bool => $v !== ''));
 
-                    continue;
-                }
-                $count++;
-                if (count($sample) < $this->sampleSize) {
-                    $sample[] = self::combine($headers, $values);
-                }
+                continue;
             }
-            break; // только первый sheet
+            $count++;
+            if (count($sample) < $this->sampleSize) {
+                $sample[] = self::combine($headers, $values);
+            }
         }
-        $reader->close();
 
         return [
             'headers' => $headers,

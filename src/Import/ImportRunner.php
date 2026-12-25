@@ -172,29 +172,19 @@ final class ImportRunner
      */
     private function iterateXlsx(string $path): iterable
     {
-        $reader = new \OpenSpout\Reader\XLSX\Reader;
-        $reader->open($path);
         $headers = [];
-        foreach ($reader->getSheetIterator() as $sheet) {
-            foreach ($sheet->getRowIterator() as $rowIndex => $row) {
-                $values = array_map(
-                    static fn ($cell): mixed => $cell->getValue(),
-                    $row->getCells(),
-                );
-                if ($rowIndex === 1) {
-                    $headers = array_map(static fn ($v): string => (string) $v, $values);
+        foreach (XlsxRows::read($path) as $line => $values) {
+            if ($line === 1) {
+                $headers = array_map(static fn ($v): string => (string) $v, $values);
 
-                    continue;
-                }
-                $combined = [];
-                foreach ($headers as $i => $h) {
-                    $combined[$h] = $values[$i] ?? null;
-                }
-                yield $combined;
+                continue;
             }
-            break;
+            $combined = [];
+            foreach ($headers as $i => $h) {
+                $combined[$h] = $values[$i] ?? null;
+            }
+            yield $combined;
         }
-        $reader->close();
     }
 
     private function bumpError(ImportProcess $process, int $row, string $error): void

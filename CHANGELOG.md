@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.80.0
+
+### Changed
+
+- **XLSX and PDF go through the packages of the same author, not through
+  third-party ones.** `XlsxExporter` and the XLSX reading of the import
+  (preview and run) use `dskripchenko/php-excel` (MIT); `PdfExporter` uses the
+  new `Export\Pdf\PhpPdfRenderer` on `dskripchenko/php-pdf` (MIT). For Cyrillic
+  in a PDF install `dskripchenko/php-pdf-fonts-liberation`: without it the base
+  PDF fonts have no Cyrillic. All three are optional (`suggest`), as
+  `openspout/openspout` and `mpdf/mpdf` were.
+- On import, an XLSX date comes as text (`YYYY-MM-DD`, with the time when it is
+  not midnight) and a formula as its cached value; the first row that has
+  cells holds the headers.
+- The PDF options are `admin.exports.pdf.options.php-pdf`: `font_size`
+  (points, 12 by default) and `local_files` (off: `<img src>` cannot read a
+  file of the server).
+
+### Removed
+
+- `Export\Pdf\MpdfRenderer`, `Export\Pdf\DompdfRenderer`,
+  `Export\NativeXlsxExporter` (its job is done by php-excel) and the
+  `admin.exports.pdf.driver` setting with `ADMIN_PDF_DRIVER` and the `mpdf` and
+  `dompdf` options. A project that installed `openspout/openspout`,
+  `mpdf/mpdf` or `dompdf/dompdf` for the export should require
+  `dskripchenko/php-excel` and `dskripchenko/php-pdf` instead. A host that
+  called the renderers directly should use `PhpPdfRenderer`.
+
+### Fixed
+
+- The hint of a `DatePicker` field about an invalid date ("Неверная дата.
+  Формат: ДД.ММ.ГГГГ") has its English translation. 1.79.0 shipped without it,
+  so an English panel showed the Russian text.
+- CI: PHP 8.2 jobs no longer fail on the resolution of `openspout/openspout`
+  4.33.1, which needs PHP 8.3 (the package is no longer a dependency).
 ## 1.79.0
 
 ### Added

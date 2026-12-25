@@ -8,8 +8,7 @@ use Dskripchenko\LaravelAdmin\Export\Pdf\PdfRenderer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The PDF export, through a PdfRenderer: MpdfRenderer, DompdfRenderer or one
- * of your own.
+ * The PDF export, through a PdfRenderer: PhpPdfRenderer or one of your own.
  *
  * The HTML is assembled as a plain table; for a custom template, write your
  * own exporter around a Blade view.

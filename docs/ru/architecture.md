@@ -194,7 +194,7 @@ sequenceDiagram
 |---|---|---|
 | WYSIWYG | `@dskripchenko/wysiwyg` | `registerField('wysiwyg', QuillField)` |
 | File storage | `config('admin.uploads.disk')` (`ADMIN_UPLOADS_DISK`, по умолчанию `local`) | конфиг / диски host'а |
-| PDF rendering | mPDF или dompdf — какой установлен | `admin.exports.pdf.driver` = `mpdf` / `dompdf` |
+| PDF rendering | `dskripchenko/php-pdf`, если установлен | `admin.exports.pdf.options.php-pdf` |
 | Charts | Built-in SVG widgets | `registerWidget('chart', MyChart)` |
 | Auth guard | `auth.guard = admin` | config |
 | User model | `AdminUser` | host `Authenticatable` |

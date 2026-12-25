@@ -198,7 +198,7 @@ Beide geben eine normalisierte `payload`-Struktur zurück (`message`, `alerts`,
 |---|---|---|
 | WYSIWYG | `@dskripchenko/wysiwyg` | `registerField('wysiwyg', QuillField)` |
 | Dateispeicher | `config('admin.uploads.disk')` (`ADMIN_UPLOADS_DISK`, standardmäßig `local`) | Konfiguration / Disks des Hosts |
-| PDF-Rendering | mPDF oder dompdf, je nachdem, was installiert ist | `admin.exports.pdf.driver` = `mpdf` / `dompdf` |
+| PDF-Rendering | `dskripchenko/php-pdf`, wenn installiert | `admin.exports.pdf.options.php-pdf` |
 | Diagramme | Eingebaute SVG-Widgets | `registerWidget('chart', MyChart)` |
 | Auth-Guard | `auth.guard = admin` | Konfiguration |
 | Benutzermodell | `AdminUser` | `Authenticatable` des Hosts |

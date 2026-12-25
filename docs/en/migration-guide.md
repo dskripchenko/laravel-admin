@@ -14,7 +14,16 @@ Upgrades between major and minor versions. We follow [SemVer](https://semver.org
 There is no 2.0 yet, and none of these releases requires a rewrite, but a
 few change behaviour a host may rely on. Newest first:
 
-- **1.77.0** — additions and refinements:
+- **1.80.0** — export and import packages:
+  - XLSX export, XLSX import and PDF export use `dskripchenko/php-excel`,
+    `dskripchenko/php-pdf` (and `dskripchenko/php-pdf-fonts-liberation` for
+    Cyrillic). Run `composer require` for them and drop `openspout/openspout`,
+    `mpdf/mpdf` and `dompdf/dompdf` if they were there only for the export.
+  - Removed: `MpdfRenderer`, `DompdfRenderer`, `NativeXlsxExporter`, the
+    `admin.exports.pdf.driver` key (and `ADMIN_PDF_DRIVER`) and the
+    `admin.exports.pdf.options.mpdf` / `dompdf` keys. Use
+    `admin.exports.pdf.options.php-pdf` (`font_size`, `local_files`) and
+    `PhpPdfRenderer`.- **1.77.0** — additions and refinements:
   - **Access refusals** ("Нет права …", "Доступ запрещён: …") name the
     permission by its label from the permission registry, not by its key. Code
     that parsed the key out of `message` should read the `permission` field of

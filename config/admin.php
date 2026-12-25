@@ -402,12 +402,13 @@ return [
     */
 
     'exports' => [
+        // The PDF export needs dskripchenko/php-pdf; Cyrillic needs
+        // dskripchenko/php-pdf-fonts-liberation next to it.
         'pdf' => [
-            // When this driver is not installed, the other one is used if it is.
-            'driver' => env('ADMIN_PDF_DRIVER', 'mpdf'),
             'options' => [
-                'mpdf' => ['mode' => 'utf-8', 'format' => 'A4'],
-                'dompdf' => ['paper' => 'a4', 'orientation' => 'portrait'],
+                // font_size — the base size in points; local_files — whether
+                // <img src> may name a file of the server.
+                'php-pdf' => ['font_size' => 12.0, 'local_files' => false],
             ],
         ],
         'csv' => [

@@ -3,14 +3,15 @@
 ## Export — встроено
 
 Любой Resource автоматически имеет action `export` с параметром `format`.
-XLSX/PDF появляются если установлены соответствующие пакеты:
+XLSX/PDF появляются если установлены соответствующие пакеты (оба — MIT):
 
 ```bash
-composer require openspout/openspout    # XLSX
-composer require mpdf/mpdf               # PDF (default)
-# либо
-composer require dompdf/dompdf           # PDF (fallback)
+composer require dskripchenko/php-excel                # XLSX: экспорт и чтение при импорте
+composer require dskripchenko/php-pdf                  # PDF
+composer require dskripchenko/php-pdf-fonts-liberation # шрифты с кириллицей для PDF
 ```
+
+Без `php-pdf-fonts-liberation` PDF строится базовыми шрифтами PDF, в которых нет кириллицы.
 
 URL'ы:
 
@@ -29,9 +30,10 @@ URL'ы:
         'bom' => true,
     ],
     'pdf' => [
-        'driver' => 'mpdf',     // или 'dompdf'
         'options' => [
-            'mpdf' => ['mode' => 'utf-8', 'format' => 'A4'],
+            // font_size — базовый размер в пунктах;
+            // local_files — можно ли `<img src>` указывать на файл сервера
+            'php-pdf' => ['font_size' => 12.0, 'local_files' => false],
         ],
     ],
 ],

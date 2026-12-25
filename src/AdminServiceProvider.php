@@ -83,11 +83,8 @@ final class AdminServiceProvider extends ServiceProvider
             $registry->add(new Export\CsvExporter);
             // The JSON exporter needs no dependencies and is always available.
             $registry->add(new Export\JsonExporter);
-            if (class_exists(\OpenSpout\Writer\XLSX\Writer::class)) {
+            if (class_exists(\Dskripchenko\PhpExcel\Xlsx\Writer::class)) {
                 $registry->add(new Export\XlsxExporter);
-            } elseif (class_exists(\ZipArchive::class)) {
-                // Without openspout, a plain one: the format stays available.
-                $registry->add(new Export\NativeXlsxExporter);
             }
 
             $renderer = $this->resolvePdfRenderer();
@@ -226,30 +223,13 @@ final class AdminServiceProvider extends ServiceProvider
     }
 
     /**
-     * Resolves the PDF renderer from the config and the installed packages.
-     *
-     * Driver priority:
-     *   1. config('admin.exports.pdf.driver') = 'mpdf' / 'dompdf' — taken as is.
-     *   2. otherwise the first available of mpdf, dompdf.
-     *   3. neither — null, and PdfExporter is not registered at all.
+     * Resolves the PDF renderer: php-pdf when it is installed, otherwise null,
+     * and PdfExporter is not registered at all.
      */
     private function resolvePdfRenderer(): ?Export\Pdf\PdfRenderer
     {
-        $configured = (string) config('admin.exports.pdf.driver', 'mpdf');
-
-        if ($configured === 'mpdf' && class_exists(\Mpdf\Mpdf::class)) {
-            return new Export\Pdf\MpdfRenderer;
-        }
-        if ($configured === 'dompdf' && class_exists(\Dompdf\Dompdf::class)) {
-            return new Export\Pdf\DompdfRenderer;
-        }
-
-        // Fallback: one of them is installed but not configured — take what there is.
-        if (class_exists(\Mpdf\Mpdf::class)) {
-            return new Export\Pdf\MpdfRenderer;
-        }
-        if (class_exists(\Dompdf\Dompdf::class)) {
-            return new Export\Pdf\DompdfRenderer;
+        if (class_exists(\Dskripchenko\PhpPdf\Document::class)) {
+            return new Export\Pdf\PhpPdfRenderer;
         }
 
         return null;
