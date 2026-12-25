@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.81.0
+
+### Changed
+
+- **The panel needs `@dskripchenko/ui` 1.70.0.** The clear and chip-remove
+  buttons inside the fields (date, date range, time, select, combobox, tree
+  select, cascader, tags) no longer take Tab focus: Tab goes to the next field
+  instead of the clear cross with a focus ring. A filled field is cleared from
+  the keyboard with Delete or Backspace (a combobox: by emptying its input).
+
 ## 1.80.0
 
 ### Changed
