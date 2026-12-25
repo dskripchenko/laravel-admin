@@ -204,6 +204,8 @@ TimePicker::make('start_time')->step(15),
 
 `withTime()` 会在日期旁边添加一个时间选择器，并将存储格式切换为 `Y-m-d H:i:s`。另行指定 `format()` 可以决定值的写入方式：`Y-m-d H:i` 去掉秒，`Y-m-d\TH:i:s` 用 `T` 连接。在选择日期之前选好的时间会被保留，直到选择了日期；未选择时间时为午夜。`DateRange` 存储为 `{from: 'YYYY-MM-DD', to: 'YYYY-MM-DD'}`。
 
+`DatePicker` 的日期是带日历按钮的文本框：既可以输入或粘贴日期（`DD.MM.YYYY`、`DD/MM/YYYY`、`YYYY-MM-DD`、连续八位数字），也可以在日历中选择。不是日期的文本不会变成空值：字段会立即标记为错误，服务器会像拒绝其他错误日期一样拒绝该值。
+
 ## 数值
 
 ```php

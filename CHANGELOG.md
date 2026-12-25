@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.79.0
+
+### Added
+
+- **A date can be typed or pasted into a `DatePicker` field.** The date is a
+  text field with a calendar button (`UidDatePicker` `editable`):
+  `DD.MM.YYYY`, `DD/MM/YYYY`, `YYYY-MM-DD` or eight digits in a row are
+  accepted. Text that is not a date goes to the server as it is and is
+  refused there, and the field is marked as invalid at once. Needs
+  `@dskripchenko/ui` 1.69.0 or newer.
+
+### Changed
+
+- The peer dependency on `@dskripchenko/ui` is `^1.69.0`, and the bundled admin
+  SPA is rebuilt with 1.69.0.
+
 ## 1.78.0
 
 ### Added

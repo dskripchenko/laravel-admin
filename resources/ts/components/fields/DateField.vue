@@ -5,10 +5,16 @@
  * With `withTime()` it is a date and a time side by side (UidDatePicker and
  * UidTimePicker), stored as one string in the field's `format`: 'Y-m-d H:i:s'
  * by default, 'Y-m-d H:i' without seconds, 'Y-m-d\TH:i:s' with a `T`.
+ *
+ * The date is a text field (UidDatePicker `editable`): it can be typed or
+ * pasted as well as picked in the calendar. Text that is not a date goes into
+ * the form as it is, so the server refuses it instead of the field saving as
+ * empty, and the field says so at once.
  */
 import { computed, ref, watch } from 'vue'
 import { UidDatePicker, UidFormField, UidTimePicker } from '@dskripchenko/ui'
 import { useFormState } from '../render/formState'
+import { trSafe as tr } from '../../stores/i18n'
 import { formatHasSeconds, joinDateTime, splitDateTime } from './support/dateTime'
 
 interface Props {
@@ -45,7 +51,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const form = useFormState()
-const errorMsg = computed<string | undefined>(() => form.errors[props.name]?.[0])
+const notDate = ref(false)
+const errorMsg = computed<string | undefined>(
+  () => form.errors[props.name]?.[0] ?? (notDate.value ? tr('Неверная дата. Формат: ДД.ММ.ГГГГ') : undefined),
+)
 const timed = computed<boolean>(() => props.withTime || props.inputType === 'datetime-local')
 
 const parts = computed(() => splitDateTime(form.getField(props.name)))
@@ -77,8 +86,15 @@ watch(
   },
 )
 
+function onNotDate(text: string): void {
+  if (props.readonly) return
+  notDate.value = true
+  form.setField(props.name, text)
+}
+
 function onDate(next: string | null): void {
   if (props.readonly) return
+  notDate.value = false
   if (!timed.value) {
     form.setField(props.name, next)
     return
@@ -111,7 +127,9 @@ function onTime(next: string | null): void {
         :max="max ?? undefined"
         :disabled="disabled || readonly"
         :name="name"
+        editable
         @update:model-value="onDate"
+        @invalid="onNotDate"
       />
       <UidTimePicker
         :model-value="timeValue"
@@ -128,7 +146,9 @@ function onTime(next: string | null): void {
       :max="max ?? undefined"
       :disabled="disabled || readonly"
       :name="name"
+      editable
       @update:model-value="onDate"
+      @invalid="onNotDate"
     />
   </UidFormField>
 </template>

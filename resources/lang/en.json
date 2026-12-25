@@ -156,6 +156,7 @@
     "Не удалось удалить часть строк.": "Some rows could not be deleted.",
     "Невалидная или просроченная ссылка верификации": "Invalid or expired verification link",
     "Невалидная подпись": "Invalid signature",
+    "Неверная дата. Формат: ДД.ММ.ГГГГ": "Invalid date. Format: DD.MM.YYYY",
     "Неверный email или пароль": "Invalid email or password",
     "Неверный recovery-код": "Invalid recovery code",
     "Неверный код": "Invalid code",
