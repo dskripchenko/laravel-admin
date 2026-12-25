@@ -281,6 +281,12 @@ format to `Y-m-d H:i:s`. Another `format()` decides how the value is written:
 before the date is kept until the date is chosen; a missing time is midnight. `DateRange` stores
 `{from: 'YYYY-MM-DD', to: 'YYYY-MM-DD'}`.
 
+The date of `DatePicker` is a text field with a calendar button: a date can be
+typed or pasted (`DD.MM.YYYY`, `DD/MM/YYYY`, `YYYY-MM-DD`, eight digits in a
+row) as well as picked. Text that is not a date is not turned into an empty
+value: the field is marked as invalid at once and the server refuses the
+value, like any other wrong date.
+
 ## Numeric
 
 ```php

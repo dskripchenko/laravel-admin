@@ -254,6 +254,12 @@ verbindet mit einem `T`. Eine vor dem Datum gewählte Uhrzeit bleibt erhalten,
 bis das Datum gewählt wird; eine fehlende Uhrzeit ist Mitternacht. `DateRange`
 speichert `{from: 'YYYY-MM-DD', to: 'YYYY-MM-DD'}`.
 
+Das Datum von `DatePicker` ist ein Textfeld mit Kalenderschaltfläche: Ein Datum
+kann eingetippt oder eingefügt (`TT.MM.JJJJ`, `TT/MM/JJJJ`, `JJJJ-MM-TT`, acht
+Ziffern in Folge) oder im Kalender gewählt werden. Text, der kein Datum ist,
+wird nicht zu einem leeren Wert: Das Feld wird sofort als fehlerhaft markiert,
+und der Server lehnt den Wert wie jedes falsche Datum ab.
+
 ## Numerisch
 
 ```php
