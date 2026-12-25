@@ -55,8 +55,8 @@ public function export(Request $request): StreamedResponse|JsonResponse;
 |---|---|---|
 | `csv` | `CsvExporter` | всегда; настройки — `admin.exports.csv` (`delimiter`, `enclosure`, `bom`) |
 | `json` | `JsonExporter` | всегда; при `admin.exports.json.lines = true` — NDJSON (файл `.jsonl`), иначе JSON-массив |
-| `xlsx` | `XlsxExporter` | если установлен `openspout/openspout` |
-| `pdf` | `PdfExporter` | если установлен `mpdf/mpdf` или `dompdf/dompdf`; драйвер — `admin.exports.pdf.driver` (`mpdf` по умолчанию, при его отсутствии берётся установленный) |
+| `xlsx` | `XlsxExporter` | если установлен `dskripchenko/php-excel` |
+| `pdf` | `PdfExporter` | если установлен `dskripchenko/php-pdf` (`PhpPdfRenderer`); кириллица — с `dskripchenko/php-pdf-fonts-liberation`; настройки — `admin.exports.pdf.options.php-pdf` (`font_size`, `local_files`) |
 
 Свой формат добавляется реализацией `Export\Exporter` и регистрацией в `ExporterRegistry` (`add()`).
 
@@ -87,7 +87,7 @@ public function export(Request $request): StreamedResponse|JsonResponse;
 
 `Resource::importable()` также попадает в `features.importable` метаданных и определяет, показывает ли SPA мастер импорта для ресурса.
 
-Поддерживаемые файлы: `csv`, `tsv`, `txt` (разделитель определяется автоматически по первой строке, BOM пропускается) и `xlsx` (только первый лист; нужен `openspout/openspout`). Первая строка файла — заголовки.
+Поддерживаемые файлы: `csv`, `tsv`, `txt` (разделитель определяется автоматически по первой строке, BOM пропускается) и `xlsx` (только первый лист; нужен `dskripchenko/php-excel`; даты приходят текстом `ГГГГ-ММ-ДД`, формулы — кэшированным значением). Первая строка файла — заголовки.
 
 Диск для файлов — только `admin.imports.disk` (по умолчанию `local`), каталог — `admin.imports.directory` (по умолчанию `imports`). Каждый пользователь загружает в свою папку `{directory}/{хеш пользователя}`; `preview` и `start` читают файл только из папки текущего пользователя — чужую загрузку или любой другой файл диска по пути не прочитать. Пути с `..`, `.`, обратными слэшами или ведущим `/` отклоняются.
 

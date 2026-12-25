@@ -96,17 +96,17 @@ it('ImportPreviewService throws on unsupported extension', function (): void {
         ->toThrow(RuntimeException::class);
 });
 
-it('ImportPreviewService reads XLSX via openspout', function (): void {
-    expect(class_exists(OpenSpout\Reader\XLSX\Reader::class))->toBeTrue();
+it('ImportPreviewService reads XLSX via php-excel', function (): void {
+    expect(class_exists(Dskripchenko\PhpExcel\Xlsx\Reader::class))->toBeTrue();
 
     // Generate a temporary XLSX
     Storage::fake('local');
-    $writer = new OpenSpout\Writer\XLSX\Writer;
     $tmpPath = sys_get_temp_dir().'/test-import-'.uniqid().'.xlsx';
-    $writer->openToFile($tmpPath);
-    $writer->addRow(OpenSpout\Common\Entity\Row::fromValues(['name', 'email']));
-    $writer->addRow(OpenSpout\Common\Entity\Row::fromValues(['Alice', 'a@example.com']));
-    $writer->close();
+    $book = Dskripchenko\PhpExcel\Xlsx\Writer::toFile($tmpPath);
+    $sheet = $book->addSheet('Sheet1');
+    $sheet->addRow(['name', 'email']);
+    $sheet->addRow(['Alice', 'a@example.com']);
+    $book->close();
 
     Storage::disk('local')->put('imports/file.xlsx', file_get_contents($tmpPath));
     @unlink($tmpPath);
@@ -117,6 +117,22 @@ it('ImportPreviewService reads XLSX via openspout', function (): void {
     expect($preview['sample'][0])->toBe(['name' => 'Alice', 'email' => 'a@example.com']);
 });
 
+it('XlsxRows gives dates as text and formulas as their cached value, and skips empty rows', function (): void {
+    $path = sys_get_temp_dir().'/test-rows-'.uniqid().'.xlsx';
+    $book = Dskripchenko\PhpExcel\Xlsx\Writer::toFile($path);
+    $sheet = $book->addSheet('First');
+    $sheet->addRow(['name', 'born', 'at', 'sum']);
+    $sheet->addRow(['Alice', new DateTimeImmutable('2000-04-08'), new DateTimeImmutable('2000-04-08 13:05:00'), new Dskripchenko\PhpExcel\Value\Formula('1+2', 3)]);
+    $book->addSheet('Second')->addRow(['ignored']);
+    $book->close();
+
+    $rows = iterator_to_array(Dskripchenko\LaravelAdmin\Import\XlsxRows::read($path));
+    @unlink($path);
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[1])->toBe(['name', 'born', 'at', 'sum'])
+        ->and($rows[2])->toBe(['Alice', '2000-04-08', '2000-04-08 13:05:00', 3]);
+});
 it('ImportProcess Eloquent saves status + counters', function (): void {
     $p = ImportProcess::create([
         'resource_slug' => 'users',

@@ -11,9 +11,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * The implementations:
  *   - CsvExporter, built in, with no dependencies;
- *   - XlsxExporter, which needs openspout/openspout;
- *   - PdfExporter, which needs mpdf/mpdf or dompdf/dompdf, through a
- *     PdfRenderer.
+ *   - JsonExporter, built in, with no dependencies;
+ *   - XlsxExporter, which needs dskripchenko/php-excel;
+ *   - PdfExporter, which needs dskripchenko/php-pdf, through a PdfRenderer.
  *
  * Every exporter receives an iterable of $rows — an array, or a generator
  * working in chunks — and the $columns as `[name => label]`.

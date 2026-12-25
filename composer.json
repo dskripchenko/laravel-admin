@@ -32,11 +32,12 @@
     },
     "require-dev": {
         "dskripchenko/laravel-translatable": "^2.0",
+        "dskripchenko/php-excel": "^1.0",
+        "dskripchenko/php-pdf": "^1.30",
+        "dskripchenko/php-pdf-fonts-liberation": "^1.1",
         "larastan/larastan": "^3.0",
         "laravel/pint": "^1.18",
         "laravel/sanctum": "^4",
-        "mpdf/mpdf": "^8",
-        "openspout/openspout": "^4",
         "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
         "pestphp/pest": "^3.0 || ^4.0",
         "pestphp/pest-plugin-laravel": "^3.0 || ^4.0",
@@ -46,9 +47,9 @@
     "suggest": {
         "dskripchenko/laravel-translatable": "Для TranslatableInput с хранением переводов в БД (создаёт таблицы languages, translations, pages, content_blocks, page_content_block)",
         "laravel/sanctum": "Для API-токенов администраторов в ProfileScreen",
-        "openspout/openspout": "Для XLSX-экспорта (Action\\Export::xlsx())",
-        "mpdf/mpdf": "Для PDF-экспорта — рекомендуемый рендерер (GPL-2.0-only, проверьте лицензию)",
-        "dompdf/dompdf": "Альтернативный PDF-рендерер (LGPL-2.1)"
+        "dskripchenko/php-excel": "Для XLSX-экспорта и чтения XLSX при импорте (MIT)",
+        "dskripchenko/php-pdf": "Для PDF-экспорта (MIT)",
+        "dskripchenko/php-pdf-fonts-liberation": "Шрифты с кириллицей для PDF-экспорта (OFL-1.1)"
     },
     "autoload": {
         "psr-4": {

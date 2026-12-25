@@ -9,9 +9,9 @@ use InvalidArgumentException;
 /**
  * The registry of exporters, keyed by format.
  *
- * By default it holds CsvExporter; XlsxExporter and PdfExporter are registered
- * conditionally, in AdminServiceProvider, when the matching Composer packages
- * are installed — openspout, mpdf, dompdf.
+ * By default it holds CsvExporter and JsonExporter; XlsxExporter and
+ * PdfExporter are registered conditionally, in AdminServiceProvider, when the
+ * matching Composer packages are installed — php-excel and php-pdf.
  */
 final class ExporterRegistry
 {

@@ -190,7 +190,7 @@ sequenceDiagram
 |---|---|---|
 | WYSIWYG | `@dskripchenko/wysiwyg` | `registerField('wysiwyg', QuillField)` |
 | 文件存储 | `config('admin.uploads.disk')`（`ADMIN_UPLOADS_DISK`，默认 `local`） | 配置 / 宿主的磁盘 |
-| PDF 渲染 | mPDF 或 dompdf，取决于安装了哪一个 | `admin.exports.pdf.driver` = `mpdf` / `dompdf` |
+| PDF 渲染 | 已安装时使用 `dskripchenko/php-pdf` | `admin.exports.pdf.options.php-pdf` |
 | 图表 | 内置 SVG 小部件 | `registerWidget('chart', MyChart)` |
 | 认证 guard | `auth.guard = admin` | 配置 |
 | 用户模型 | `AdminUser` | 宿主的 `Authenticatable` |

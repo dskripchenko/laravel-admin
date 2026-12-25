@@ -18,7 +18,17 @@ translated_at: 2026-10-02
 но некоторые меняют поведение, на которое мог опираться ваш проект. От
 новых к старым:
 
-- **1.77.0** — новое и уточнения:
+- **1.80.0** — пакеты экспорта и импорта:
+  - Экспорт в XLSX, чтение XLSX при импорте и экспорт в PDF работают через
+    `dskripchenko/php-excel`, `dskripchenko/php-pdf` (и
+    `dskripchenko/php-pdf-fonts-liberation` для кириллицы). Поставьте их
+    через `composer require`, а `openspout/openspout`, `mpdf/mpdf` и
+    `dompdf/dompdf` уберите, если они стояли только ради экспорта.
+  - Удалены: `MpdfRenderer`, `DompdfRenderer`, `NativeXlsxExporter`, ключ
+    `admin.exports.pdf.driver` (и `ADMIN_PDF_DRIVER`), ключи
+    `admin.exports.pdf.options.mpdf` / `dompdf`. Используйте
+    `admin.exports.pdf.options.php-pdf` (`font_size`, `local_files`) и
+    `PhpPdfRenderer`.- **1.77.0** — новое и уточнения:
   - **Сообщения об отказе в доступе** («Нет права …», «Доступ запрещён: …»)
     называют право его подписью из реестра прав, а не ключом. Если ваш код
     разбирал ключ из `message`, берите его из поля `permission` ответа 403

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Dskripchenko\LaravelAdmin\Export\ExporterRegistry;
-use Dskripchenko\LaravelAdmin\Export\Pdf\MpdfRenderer;
 use Dskripchenko\LaravelAdmin\Export\Pdf\PdfRenderer;
+use Dskripchenko\LaravelAdmin\Export\Pdf\PhpPdfRenderer;
 use Dskripchenko\LaravelAdmin\Export\PdfExporter;
 use Dskripchenko\LaravelAdmin\Http\AdminApi;
 use Dskripchenko\LaravelAdmin\Models\AdminUser;
@@ -38,8 +38,8 @@ beforeEach(function (): void {
     $this->actingAs($admin->refresh(), 'admin');
 });
 
-it('PdfExporter registered when mpdf installed', function (): void {
-    expect(class_exists(Mpdf\Mpdf::class))->toBeTrue();
+it('PdfExporter registered when php-pdf installed', function (): void {
+    expect(class_exists(Dskripchenko\PhpPdf\Document::class))->toBeTrue();
     /** @var ExporterRegistry $registry */
     $registry = app(ExporterRegistry::class);
     expect($registry->has('pdf'))->toBeTrue();
@@ -47,14 +47,14 @@ it('PdfExporter registered when mpdf installed', function (): void {
 });
 
 it('PdfExporter has correct mime/extension', function (): void {
-    $exporter = new PdfExporter(new MpdfRenderer);
+    $exporter = new PdfExporter(new PhpPdfRenderer);
     expect($exporter->format())->toBe('pdf');
     expect($exporter->mimeType())->toBe('application/pdf');
     expect($exporter->extension())->toBe('pdf');
 });
 
 it('PdfExporter generates PDF with %PDF- header', function (): void {
-    $exporter = new PdfExporter(new MpdfRenderer);
+    $exporter = new PdfExporter(new PhpPdfRenderer);
     $response = $exporter->export(
         [['name' => 'Alice', 'email' => 'a@example.com']],
         ['name' => 'Имя', 'email' => 'Email'],
@@ -67,6 +67,14 @@ it('PdfExporter generates PDF with %PDF- header', function (): void {
 
     // A PDF starts with "%PDF-".
     expect(substr($body, 0, 5))->toBe('%PDF-');
+});
+
+it('PhpPdfRenderer embeds a Cyrillic font when the Liberation fonts are installed', function (): void {
+    expect(class_exists(Dskripchenko\PhpPdfFontsLiberation\LiberationFontProvider::class))->toBeTrue();
+
+    $pdf = (new PhpPdfRenderer)->render('<p>Привет, мир</p>');
+
+    expect(substr($pdf, 0, 5))->toBe('%PDF-')->and($pdf)->toContain('LiberationSans');
 });
 
 it('export action with format=pdf returns PDF', function (): void {
@@ -98,20 +106,4 @@ it('PdfRenderer interface allows custom implementation', function (): void {
     $body = ob_get_clean();
 
     expect($body)->toStartWith('%PDF-1.4 fake content');
-});
-
-it('config driver=dompdf falls back to mpdf when dompdf missing', function (): void {
-    config()->set('admin.exports.pdf.driver', 'dompdf');
-
-    // Re-resolve registry.
-    $this->app->forgetInstance(ExporterRegistry::class);
-    /** @var ExporterRegistry $registry */
-    $registry = app(ExporterRegistry::class);
-
-    // dompdf is not installed in dev (only mpdf), the fallback picks mpdf
-    if (! class_exists(Dompdf\Dompdf::class)) {
-        expect($registry->has('pdf'))->toBeTrue();
-    } else {
-        expect($registry->has('pdf'))->toBeTrue();
-    }
 });

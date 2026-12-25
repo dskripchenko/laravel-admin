@@ -192,7 +192,7 @@ Both return a normalized `payload` shape (`message`, `alerts`, `state`,
 |---|---|---|
 | WYSIWYG | `@dskripchenko/wysiwyg` | `registerField('wysiwyg', QuillField)` |
 | File storage | `config('admin.uploads.disk')` (`ADMIN_UPLOADS_DISK`, `local` by default) | config / host disks |
-| PDF rendering | mPDF or dompdf, whichever is installed | `admin.exports.pdf.driver` = `mpdf` / `dompdf` |
+| PDF rendering | `dskripchenko/php-pdf` when installed | `admin.exports.pdf.options.php-pdf` |
 | Charts | Built-in SVG widgets | `registerWidget('chart', MyChart)` |
 | Auth guard | `auth.guard = admin` | config |
 | User model | `AdminUser` | host `Authenticatable` |
