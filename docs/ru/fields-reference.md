@@ -20,6 +20,7 @@ translated_at: 2026-10-02
 ->onCreate(false)      // скрыть на форме создания; также onUpdate(), onView()
 ->visibleWhen('driver', 's3')          // показывать, пока другое поле равно значению
 ->visibleWhen('driver', ['s3', 'minio']) // ...или любому из нескольких
+->visibleWhenParent('counters', false)   // условие из внешнего вложенного контекста
 ->span(6)              // ширина в 12-колоночной сетке layout'а Rows
 ->canSee(fn () => Gate::allows('manage-billing')) // видимость на стороне сервера
 ->readonly()
@@ -62,7 +63,16 @@ Textarea::make('description')->rows(6),
 ```php
 Number::make('price')->min(0)->max(99999)->step(0.01),
 Number::make('quantity')->integer(),
+Number::make('quantity')->min(0)->clampOnBlur(false), // передать отрицательное значение серверной валидации
 ```
+
+`visibleWhen()` ищет поле только в текущем контексте. Для полей внутри
+`Repeater`, `Builder` или `Group`, которым нужно реагировать на поле внешней
+формы, используйте `visibleWhenParent()`. Значения скрытых полей не очищаются.
+
+По умолчанию `Number` сохраняет прежнее ограничение введённого значения при
+потере фокуса. `clampOnBlur(false)` оставляет введённое число для серверной
+валидации; кнопки увеличения и уменьшения всё равно ограничены `min` и `max`.
 
 ### Slug
 

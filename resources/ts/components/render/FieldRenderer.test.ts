@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import FieldRenderer from './FieldRenderer.vue'
 import { clearRegistry, registerField } from './registry'
 import { provideFormState } from './formState'
@@ -117,6 +117,53 @@ describe('FieldRenderer visibility by form mode', () => {
         node: { type: 'text', name: 'password', visibility: { create: true, update: false } },
       },
     })
+    expect(wrapper.find('input').exists()).toBe(true)
+  })
+})
+
+describe('FieldRenderer visibility by enclosing form context', () => {
+  it('reacts to a parent field without using a nested row field', async () => {
+    registerBuiltinComponents()
+    let parent: ReturnType<typeof provideFormState> | undefined
+    const Nested = defineComponent({
+      setup() {
+        if (!parent) throw new Error('parent form is not ready')
+        provideFormState({ is_default: true }, {}, undefined, parent)
+        return () => h(FieldRenderer, {
+          node: {
+            type: 'text',
+            name: 'is_default',
+            parentReactive: { counters: false },
+          },
+        })
+      },
+    })
+    const Host = defineComponent({
+      setup() {
+        parent = provideFormState({ counters: false })
+        return () => h(Nested)
+      },
+    })
+    const wrapper = mount(Host)
+
+    expect(wrapper.find('input').exists()).toBe(true)
+    parent!.setField('counters', true)
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('does not resolve a parent condition from the nested row itself', () => {
+    registerBuiltinComponents()
+    const parent = provideFormState({ counters: false })
+    const wrapper = mount(defineComponent({
+      setup() {
+        provideFormState({ counters: true }, {}, undefined, parent)
+        return () => h(FieldRenderer, {
+          node: { type: 'text', name: 'x', parentReactive: { counters: false } },
+        })
+      },
+    }))
+
     expect(wrapper.find('input').exists()).toBe(true)
   })
 })

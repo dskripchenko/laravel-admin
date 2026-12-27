@@ -78,6 +78,24 @@ describe('NumberField', () => {
     expect(input.exists()).toBe(true)
     expect(input.attributes('type')).toBe('number')
   })
+
+  it('keeps an out-of-range typed value when blur clamping is disabled', async () => {
+    const initial: Record<string, unknown> = { x: 0 }
+    const w = wrap(NumberField, initial, { name: 'x', min: 0, clampOnBlur: false })
+    await w.find('input').setValue('-1')
+    expect(initial.x).toBe(-1)
+    await w.find('input').trigger('blur')
+    expect(initial.x).toBe(-1)
+  })
+
+  it('keeps the stepper value within min and max', async () => {
+    const initial: Record<string, unknown> = { x: 1 }
+    const w = wrap(NumberField, initial, { name: 'x', min: 0, max: 1, clampOnBlur: false })
+    await w.get('button[aria-label="Increase"]').trigger('click')
+    expect(initial.x).toBe(1)
+    await w.get('button[aria-label="Decrease"]').trigger('click')
+    expect(initial.x).toBe(0)
+  })
 })
 
 describe('TextAreaField', () => {

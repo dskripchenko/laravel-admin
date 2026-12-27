@@ -18,6 +18,7 @@ All fields extend `Dskripchenko\LaravelAdmin\Field\Field`. They share:
 ->onCreate(false)      // hide on the create form; also onUpdate(), onView()
 ->visibleWhen('driver', 's3')          // show only while another field holds a value
 ->visibleWhen('driver', ['s3', 'minio']) // ...or any of several values
+->visibleWhenParent('counters', false)   // condition from an enclosing context
 ->span(6)              // width in the 12-column grid of a Rows layout
 ->canSee(fn () => Gate::allows('manage-billing')) // server-side visibility
 ->readonly()
@@ -60,7 +61,16 @@ Textarea::make('description')->rows(6),
 ```php
 Number::make('price')->min(0)->max(99999)->step(0.01),
 Number::make('quantity')->integer(),
+Number::make('quantity')->min(0)->clampOnBlur(false), // keep a negative input for server validation
 ```
+
+`visibleWhen()` resolves fields only in the current context. Use
+`visibleWhenParent()` inside `Repeater`, `Builder`, or `Group` when visibility
+depends on an enclosing form field. Hidden values are never cleared.
+
+`Number` keeps its historical blur clamping by default. With
+`clampOnBlur(false)`, the typed number is kept for server-side validation while
+the increment and decrement buttons still honour `min` and `max`.
 
 ### Slug
 

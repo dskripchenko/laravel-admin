@@ -156,6 +156,21 @@ abstract class Field implements Renderable
         return $this;
     }
 
+    /**
+     * Makes the field visible only while an enclosing form context holds the
+     * given value. This is useful for fields nested in Repeater or Builder
+     * items, where visibleWhen() deliberately remains local to the item.
+     */
+    public function visibleWhenParent(string $field, mixed $expected): static
+    {
+        /** @var array<string, mixed> $reactive */
+        $reactive = $this->attributes['parentReactive'] ?? [];
+        $reactive[$field] = $expected;
+        $this->attributes['parentReactive'] = $reactive;
+
+        return $this;
+    }
+
     /** Sets the field's value — the form's initial state. */
     public function default(mixed $value): static
     {
@@ -319,6 +334,7 @@ abstract class Field implements Renderable
                 'view' => $this->onView ?? true,
             ],
             'reactive' => $this->attributes['reactive'] ?? null,
+            'parentReactive' => $this->attributes['parentReactive'] ?? null,
             'defaultValue' => $this->defaultValue,
             'attributes' => Localize::attributes($this->attributes),
         ];

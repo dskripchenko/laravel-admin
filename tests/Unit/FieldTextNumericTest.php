@@ -20,6 +20,17 @@ it('Number::integer() sets integer attribute', function (): void {
     expect($f->getAttribute('integer'))->toBeTrue();
 });
 
+it('Number supports parent visibility and optional blur clamping', function (): void {
+    $f = Number::make('quantity')
+        ->min(0)
+        ->integer()
+        ->clampOnBlur(false)
+        ->visibleWhenParent('counters', false);
+
+    expect($f->getAttribute('clampOnBlur'))->toBeFalse();
+    expect($f->toArray()['parentReactive'])->toBe(['counters' => false]);
+});
+
 it('Password has type=password', function (): void {
     expect(Password::make('p')->fieldType())->toBe('password');
 });
