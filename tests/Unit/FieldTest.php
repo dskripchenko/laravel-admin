@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Dskripchenko\LaravelAdmin\Field\Hidden;
 use Dskripchenko\LaravelAdmin\Field\Input;
 use Dskripchenko\LaravelAdmin\Field\Label;
+use Dskripchenko\LaravelAdmin\Field\Password;
+use Dskripchenko\LaravelAdmin\Field\Textarea;
 
 it('Input::make stores name and exposes type', function (): void {
     $field = Input::make('email');
@@ -95,6 +97,26 @@ it('Hidden has type=hidden', function (): void {
 
 it('Label has type=label', function (): void {
     expect(Label::make('description')->fieldType())->toBe('label');
+});
+
+it('sensitive() puts the mark into the manifest attributes', function (): void {
+    $field = Input::make('passport')->sensitive();
+
+    expect($field->getAttribute('sensitive'))->toBeTrue();
+    expect($field->toArray()['attributes']['sensitive'])->toBeTrue();
+});
+
+it('sensitive(false) clears the mark and leaves a field without it unmarked', function (): void {
+    expect(Input::make('passport')->sensitive()->sensitive(false)->toArray()['attributes']['sensitive'])->toBeFalse();
+    expect(Input::make('name')->toArray()['attributes'])->not->toHaveKey('sensitive');
+});
+
+it('sensitive() chains and works on every field kind', function (): void {
+    $field = Input::make('token');
+
+    expect($field->sensitive())->toBe($field);
+    expect(Textarea::make('notes')->sensitive()->toArray()['attributes']['sensitive'])->toBeTrue();
+    expect(Password::make('secret')->sensitive()->toArray()['attributes']['sensitive'])->toBeTrue();
 });
 
 it('withOptions merges options', function (): void {
