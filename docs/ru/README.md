@@ -105,6 +105,7 @@ npm-пакет содержит объявления типов для ESM (`.d.
 - [Каталог layout'ов](layouts-reference.md)
 - [Справочник API](api-reference.md)
 - [Расширение фронтенда](frontend-extension.md)
+- [Плагины фронтенда](frontend-plugins.md)
 - [Тестирование](testing.md)
 - [Руководство по миграции](migration-guide.md)
 - [Глоссарий](glossary.md)

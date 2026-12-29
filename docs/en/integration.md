@@ -598,6 +598,11 @@ If you skipped the hook, add it, or run `php artisan admin:publish` in your
 deploy after `composer install`. `public/vendor/admin` can be committed or
 built in CI like any other public asset.
 
+**Plugin assets.** A package that ships a script for the panel (see
+[Frontend plugins](frontend-plugins.md)) registers its files under the
+`admin-plugin-assets` tag, and `admin:publish` copies them together with the
+panel's bundle. The same hook keeps them current, with no step of its own.
+
 **Your own build** — for custom fields, widgets, layouts or pages written in
 Vue:
 

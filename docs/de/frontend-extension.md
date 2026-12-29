@@ -12,6 +12,9 @@ translated_at: 2026-10-02
 Das SPA-Bundle wird mit Standard-Registries für Felder, Layouts, Widgets und Infolists ausgeliefert.
 Host-Projekte können eigene Vue-Komponenten registrieren, ohne das Paket zu forken.
 
+Wer stattdessen ein Skript in einem Paket mitliefern will, das ohne Build im
+Host im Panel läuft, findet es unter [Frontend-Plugins](frontend-plugins.md).
+
 ## Einbinden
 
 ```js
