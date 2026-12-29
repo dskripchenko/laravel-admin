@@ -426,7 +426,7 @@ export function createAdminApp(
 
   // 8. frontend plugins: the queue is taken over here, so a plugin script that
   //    loads before or after this point is installed exactly once.
-  installFrontendPlugins({ bootstrap, base })
+  installFrontendPlugins({ bootstrap, base, client })
 
   return { app, router, client }
 }

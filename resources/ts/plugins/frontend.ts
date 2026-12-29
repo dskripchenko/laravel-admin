@@ -14,6 +14,7 @@
  * A plugin gets a narrow context and no access to the panel's stores, Vue or
  * the UI kit.
  */
+import type { AdminClient } from '../api/client'
 import { useAuthStore } from '../stores/auth'
 import { useI18nStore } from '../stores/i18n'
 import { useLocaleStore } from '../stores/locale'
@@ -34,7 +35,11 @@ export const ADMIN_FRONTEND_API = 1
 export interface AdminPluginContext {
   /** The frontend API major this panel speaks. */
   readonly api: number
-  /** `bootstrap.extensions[name]` as the plugin's PHP side gave it; null when there is none. */
+  /**
+   * `bootstrap.extensions[name]` as the plugin's PHP side gave it; null when there is none.
+   * A page opened on the login form carries the guest's config, so after a
+   * sign-in without a reload the panel reads it again and sends `config:change`.
+   */
   readonly config: unknown
   readonly events: AdminEvents
   /** Who is signed in now; null on the login page. */
@@ -75,6 +80,8 @@ declare global {
 export interface InstallFrontendPluginsOptions {
   bootstrap: AdminBootstrap
   base: string
+  /** Reads the bootstrap again after a sign-in; without it the config stays as the page was opened. */
+  client?: Pick<AdminClient, 'get'>
 }
 
 function warn(message: string): void {
@@ -91,10 +98,46 @@ export function installFrontendPlugins(options: InstallFrontendPluginsOptions): 
 
   const teardowns = new Map<string, () => void>()
   let stopFieldEvents: (() => void) | null = null
+  let extensions: Record<string, unknown> = options.bootstrap.extensions ?? {}
+  // A response older than the last request or than a sign-out is dropped.
+  let refreshes = 0
+  // A sign-in happened while no plugin was installed: the first one to come reads the config.
+  let stale = false
+  let stopped = false
+
+  const refreshConfig = async (): Promise<void> => {
+    const client = options.client
+    if (client === undefined) return
+    const ticket = ++refreshes
+    try {
+      const fresh = await client.get<AdminBootstrap>('/system/bootstrap', { background: true })
+      if (stopped || ticket !== refreshes) return
+      extensions = fresh.extensions ?? {}
+      emitAdminEvent('config:change')
+    } catch {
+      if (!stopped && ticket === refreshes) {
+        warn('the plugins config could not be read again after the sign-in; the earlier one stays')
+      }
+    }
+  }
+
+  const stopAuthEvents =
+    options.client === undefined
+      ? null
+      : adminEvents.on('auth:change', ({ authenticated }) => {
+          if (!authenticated) {
+            refreshes++
+            return
+          }
+          if (teardowns.size === 0) stale = true
+          else void refreshConfig()
+        })
 
   const contextFor = (name: string): AdminPluginContext => ({
     api: ADMIN_FRONTEND_API,
-    config: options.bootstrap.extensions?.[name] ?? null,
+    get config() {
+      return extensions[name] ?? null
+    },
     events: adminEvents,
     get user() {
       const user = useAuthStore().user
@@ -155,6 +198,10 @@ export function installFrontendPlugins(options: InstallFrontendPluginsOptions): 
       const teardown = plugin.install(contextFor(plugin.name))
       teardowns.set(plugin.name, typeof teardown === 'function' ? teardown : () => undefined)
       stopFieldEvents ??= listenToFields()
+      if (stale) {
+        stale = false
+        void refreshConfig()
+      }
     } catch (error) {
       if (typeof console !== 'undefined') {
         console.error(`[laravel-admin] plugin "${plugin.name}" failed to install:`, error)
@@ -180,6 +227,8 @@ export function installFrontendPlugins(options: InstallFrontendPluginsOptions): 
       }
     }
     teardowns.clear()
+    stopped = true
+    stopAuthEvents?.()
     stopFieldEvents?.()
     stopFieldEvents = null
     window.__ADMIN_PLUGINS__ = undefined

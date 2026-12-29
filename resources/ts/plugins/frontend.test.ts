@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { AdminBootstrap } from '../types/bootstrap'
-import { adminEvents, clearAdminEvents, setCurrentAdminPage } from './events'
+import { adminEvents, clearAdminEvents, emitAdminEvent, setCurrentAdminPage } from './events'
 import {
   ADMIN_FRONTEND_API,
   installFrontendPlugins,
@@ -173,6 +173,194 @@ describe('installFrontendPlugins: teardown', () => {
     document.body.append(input)
     input.focus()
     expect(onFocus).not.toHaveBeenCalled()
+  })
+})
+
+describe('installFrontendPlugins: the config after a sign-in', () => {
+  const signIn = (): void =>
+    emitAdminEvent('auth:change', { authenticated: true, impersonating: false, rolePreview: false })
+  const signOut = (): void =>
+    emitAdminEvent('auth:change', { authenticated: false, impersonating: false, rolePreview: false })
+
+  const fresh = (extensions?: Record<string, unknown>): AdminBootstrap =>
+    ({ panel: 'admin', extensions }) as unknown as AdminBootstrap
+
+  function deferred<T>(): { promise: Promise<T>; resolve(value: T): void; reject(error: unknown): void } {
+    let resolve!: (value: T) => void
+    let reject!: (error: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  const startWith = (get: ReturnType<typeof vi.fn>): void => {
+    stop = installFrontendPlugins({ bootstrap, base: '/admin', client: { get } as never })
+  }
+
+  const capture = (name = 'demo'): { ctx: () => AdminPluginContext } => {
+    let ctx: AdminPluginContext | null = null
+    queue(
+      plugin(name, (c) => {
+        ctx = c
+      }),
+    )
+    return { ctx: () => ctx as unknown as AdminPluginContext }
+  }
+
+  it('reads the bootstrap again, as a background request, and the same context sees the new config', async () => {
+    const get = vi.fn().mockResolvedValue(fresh({ demo: { mood: 'excited' } }))
+    const seen = capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+    expect(seen.ctx().config).toEqual({ mood: 'calm' })
+
+    signIn()
+
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(get).toHaveBeenCalledWith('/system/bootstrap', { background: true })
+    expect(seen.ctx().config).toEqual({ mood: 'excited' })
+  })
+
+  it('gives a null config once the new bootstrap has none for the plugin', async () => {
+    const get = vi.fn().mockResolvedValue(fresh(undefined))
+    const seen = capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+
+    signIn()
+
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(seen.ctx().config).toBeNull()
+  })
+
+  it('does not read anything on a sign-out', async () => {
+    const get = vi.fn().mockResolvedValue(fresh({ demo: { mood: 'excited' } }))
+    const seen = capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+
+    signOut()
+    await Promise.resolve()
+
+    expect(get).not.toHaveBeenCalled()
+    expect(changed).not.toHaveBeenCalled()
+    expect(seen.ctx().config).toEqual({ mood: 'calm' })
+  })
+
+  it('keeps the config as the page was opened when no client is given', () => {
+    const seen = capture()
+    start()
+
+    signIn()
+
+    expect(seen.ctx().config).toEqual({ mood: 'calm' })
+    expect(adminEvents.size).toBe(0)
+  })
+
+  it('keeps the earlier config, warns and sends nothing when the request fails', async () => {
+    const get = vi.fn().mockRejectedValue(new Error('offline'))
+    const seen = capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+
+    signIn()
+
+    await vi.waitFor(() => expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('could not be read again')))
+    expect(changed).not.toHaveBeenCalled()
+    expect(seen.ctx().config).toEqual({ mood: 'calm' })
+  })
+
+  it('does not ask while no plugin is installed, and asks once when the first one arrives', async () => {
+    const get = vi.fn().mockResolvedValue(fresh({ late: { mood: 'fresh' } }))
+    startWith(get)
+
+    signIn()
+    await Promise.resolve()
+    expect(get).not.toHaveBeenCalled()
+
+    const seen = capture('late')
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(seen.ctx().config).toEqual({ mood: 'fresh' }))
+
+    capture('another')
+    await Promise.resolve()
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask when a plugin installs and nobody signed in', async () => {
+    const get = vi.fn().mockResolvedValue(fresh({}))
+    startWith(get)
+
+    capture()
+    await Promise.resolve()
+
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('takes the answer of the latest request when an older one arrives after it', async () => {
+    const first = deferred<AdminBootstrap>()
+    const second = deferred<AdminBootstrap>()
+    const get = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const seen = capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+
+    signIn()
+    signIn()
+    second.resolve(fresh({ demo: { mood: 'second' } }))
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    first.resolve(fresh({ demo: { mood: 'first' } }))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(changed).toHaveBeenCalledTimes(1)
+    expect(seen.ctx().config).toEqual({ mood: 'second' })
+  })
+
+  it('drops an answer that arrives after a sign-out', async () => {
+    const pending = deferred<AdminBootstrap>()
+    const get = vi.fn().mockReturnValue(pending.promise)
+    const seen = capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+
+    signIn()
+    signOut()
+    pending.resolve(fresh({ demo: { mood: 'leaked' } }))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(changed).not.toHaveBeenCalled()
+    expect(seen.ctx().config).toEqual({ mood: 'calm' })
+  })
+
+  it('drops an answer that arrives after the teardown and stops listening', async () => {
+    const pending = deferred<AdminBootstrap>()
+    const get = vi.fn().mockReturnValue(pending.promise)
+    capture()
+    startWith(get)
+    const changed = vi.fn()
+    adminEvents.on('config:change', changed)
+
+    expect(adminEvents.size).toBe(2)
+
+    signIn()
+    stop?.()
+    stop = null
+    pending.resolve(fresh({ demo: { mood: 'late' } }))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(changed).not.toHaveBeenCalled()
+    expect(adminEvents.size).toBe(1)
   })
 })
 

@@ -63,6 +63,8 @@ export interface AdminEventMap {
   'auth:change': { authenticated: boolean; impersonating: boolean; rolePreview: boolean }
   'theme:change': { theme: 'light' | 'dark' }
   'locale:change': { locale: string }
+  /** `ctx.config` of the plugins was read again: it is what the signed-in person gets, not what the page was opened with. */
+  'config:change': Empty
 }
 
 export type AdminEventName = keyof AdminEventMap
