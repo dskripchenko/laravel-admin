@@ -49,6 +49,9 @@ export interface AdminEventMap {
   'request:start': { id: number; background: boolean }
   'request:end': { id: number; ms: number; ok: boolean; error?: RequestErrorKind }
   toast: { level: 'success' | 'error' | 'warning' | 'info' }
+  /** A file the panel fetches from the server to save: the export of a resource list. A link the browser follows is not reported. */
+  'download:start': Empty
+  'download:end': { ok: boolean }
   /** `origin`: the panel-wide dialog, or the dialog of a resource action. */
   'confirm:open': { destructive: boolean; origin: 'dialog' | 'action' }
   'confirm:close': { accepted: boolean }

@@ -54,6 +54,7 @@ import type { CellMeta } from './cellFormat'
 import AdminTableCell from './AdminTableCell.vue'
 import MaskedCell from './MaskedCell.vue'
 import { markTableRows } from './tableTestIds'
+import { saveFetchedFile } from './saveFetchedFile'
 import { testIdOf } from '../../composables/testId'
 import { createTooltip, deleteConfirmText, deletedToast, emptyDescription, nounCase, nounParams } from './resourceNoun'
 import AdminFilterToolbar from './AdminFilterToolbar.vue'
@@ -356,20 +357,16 @@ async function onExport(format: string = 'csv'): Promise<void> {
     nav.start()
     const { getAdminClient } = await import('../../stores/registry')
     const client = getAdminClient()
-    const blob = await client.post<Blob>(
-      `/${props.slug}/export`,
-      // The same q, filters and order as the table: the file holds the rows shown.
-      { format, ...index.queryParams() },
-      { responseType: 'blob' as const },
+    await saveFetchedFile(
+      () =>
+        client.post<Blob>(
+          `/${props.slug}/export`,
+          // The same q, filters and order as the table: the file holds the rows shown.
+          { format, ...index.queryParams() },
+          { responseType: 'blob' as const },
+        ) as unknown as Promise<Blob>,
+      `${props.slug}-${new Date().toISOString().slice(0, 10)}.${format}`,
     )
-    const url = URL.createObjectURL(blob as unknown as Blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${props.slug}-${new Date().toISOString().slice(0, 10)}.${format}`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
   } catch (err) {
     if (typeof console !== 'undefined') console.error('[admin] export failed:', err)
     adminToast.error(tRaw('Не удалось экспортировать данные в формате :format.', { format: format.toUpperCase() }))
