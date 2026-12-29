@@ -20,6 +20,15 @@ use Illuminate\Http\Request;
 interface ProvidesFrontend
 {
     /**
+     * The publish tag `admin:publish` copies along with the panel's own files.
+     * A plugin's service provider registers its built assets under it:
+     *
+     *     $this->publishes([__DIR__.'/../public' => public_path('vendor/my-plugin')],
+     *         ProvidesFrontend::PUBLISH_TAG);
+     */
+    public const PUBLISH_TAG = 'admin-plugin-assets';
+
+    /**
      * The URLs of the plugin's assets, as the shell should print them. They
      * come after the panel's own assets, so the panel's bundle runs first.
      *
