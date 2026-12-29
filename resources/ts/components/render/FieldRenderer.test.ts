@@ -74,6 +74,51 @@ describe('FieldRenderer', () => {
   })
 })
 
+describe('FieldRenderer sensitive mark', () => {
+  beforeEach(() => {
+    clearRegistry()
+    registerBuiltinComponents()
+  })
+
+  function render(attributes: Record<string, unknown> | undefined) {
+    return mount(Wrapper, {
+      props: { initial: {}, node: { type: 'text', name: 'passport', label: 'Passport', attributes } },
+    })
+  }
+
+  it('marks the wrapper of a sensitive field', () => {
+    const slot = render({ sensitive: true }).find('.admin-field-slot')
+    expect(slot.attributes('data-sensitive')).toBe('true')
+  })
+
+  it('does not mark an ordinary field, or one with the mark cleared', () => {
+    expect(render(undefined).find('.admin-field-slot').attributes('data-sensitive')).toBeUndefined()
+    expect(render({ sensitive: false }).find('.admin-field-slot').attributes('data-sensitive')).toBeUndefined()
+  })
+
+  it('keeps the flag off the control itself', () => {
+    const input = render({ sensitive: true }).find('input')
+    expect(input.attributes('sensitive')).toBeUndefined()
+    expect(input.attributes('data-sensitive')).toBeUndefined()
+  })
+
+  it('reaches the field:focus event through the wrapper', () => {
+    const wrapper = mount(Wrapper, {
+      attachTo: document.body,
+      props: { initial: {}, node: { type: 'text', name: 'passport', attributes: { sensitive: true } } },
+    })
+    const seen: boolean[] = []
+    const onFocusIn = (event: FocusEvent): void => {
+      seen.push((event.target as HTMLElement).closest('[data-sensitive="true"]') !== null)
+    }
+    document.addEventListener('focusin', onFocusIn)
+    wrapper.find('input').element.focus()
+    document.removeEventListener('focusin', onFocusIn)
+    wrapper.unmount()
+    expect(seen).toEqual([true])
+  })
+})
+
 describe('FieldRenderer visibility by form mode', () => {
   beforeEach(() => {
     clearRegistry()

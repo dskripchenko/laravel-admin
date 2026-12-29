@@ -94,13 +94,21 @@ const searchHit = computed<boolean | null>(() => {
 const changedNames = useChangedFields()
 const isChanged = computed<boolean>(() => changedNames?.value.has(props.node.name) ?? false)
 
+// Field::sensitive(): a frontend plugin reads the mark from the wrapper when a
+// control inside it takes focus (the `field:focus` event).
+const isSensitive = computed<boolean>(() => {
+  const attrs = props.node.attributes as Record<string, unknown> | undefined
+  return attrs?.sensitive === true
+})
+
 const fieldProps = computed(() => {
   // The backend's Field::toArray() puts the type-specific options into
   // `attributes`: suggestions, options, multiple, currency and the rest. We
   // spread them to the top level, since the field components expect the props
-  // unwrapped.
+  // unwrapped. `sensitive` stays on the wrapper: no field component declares
+  // it, and it would otherwise fall through onto the control as an attribute.
   const { type: _type, attributes, ...rest } = props.node
-  const attrs = (attributes as Record<string, unknown> | undefined) ?? {}
+  const { sensitive: _sensitive, ...attrs } = (attributes as Record<string, unknown> | undefined) ?? {}
   return { ...rest, ...attrs }
 })
 </script>
@@ -113,6 +121,7 @@ const fieldProps = computed(() => {
     class="admin-field-slot"
     :class="{ 'admin-field-slot--match': searchHit === true, 'admin-field-slot--changed': isChanged }"
     :data-changed="isChanged ? 'true' : undefined"
+    :data-sensitive="isSensitive ? 'true' : undefined"
     :data-testid="testIdOf('field', node.name)"
     :data-field-name="node.name"
   >

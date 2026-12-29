@@ -615,6 +615,11 @@ Falls Sie den Hook übersprungen haben, fügen Sie ihn hinzu oder führen Sie
 `public/vendor/admin` kann wie jedes andere öffentliche Asset committet oder
 in der CI gebaut werden.
 
+**Plugin-Assets.** Ein Paket, das ein Skript für das Panel mitliefert (siehe
+[Frontend-Plugins](frontend-plugins.md)), registriert seine Dateien unter dem
+Tag `admin-plugin-assets`, und `admin:publish` kopiert sie zusammen mit dem
+Bundle des Panels. Derselbe Hook hält sie aktuell, ganz ohne eigenen Schritt.
+
 **Ihr eigener Build** — für eigene Felder, Widgets, Layouts oder Seiten, die
 in Vue geschrieben sind:
 

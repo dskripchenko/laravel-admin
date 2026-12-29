@@ -107,6 +107,7 @@ package's `.d.cts` files, because they re-export the ESM declarations.
 - [Layouts reference](docs/en/layouts-reference.md)
 - [API reference](docs/en/api-reference.md)
 - [Frontend extension](docs/en/frontend-extension.md)
+- [Frontend plugins](docs/en/frontend-plugins.md)
 - [Testing](docs/en/testing.md)
 - [Migration guide](docs/en/migration-guide.md)
 - [Glossary](docs/en/glossary.md)

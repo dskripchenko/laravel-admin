@@ -49,7 +49,7 @@ final class BootstrapBuilder
         $locale = $this->locales->resolve($request);
         $user = $this->serializeUser();
 
-        return [
+        $payload = [
             'csrf' => csrf_token(),
             'panel' => $panel->id,
             'baseUrl' => url($panel->path),
@@ -91,6 +91,16 @@ final class BootstrapBuilder
             // A message for the login page (Auth\LoginNotice), taken once.
             'loginNotice' => $user === null ? \Dskripchenko\LaravelAdmin\Auth\LoginNotice::take() : null,
         ];
+
+        // What the plugins' frontend scripts read (ProvidesFrontend); the key is
+        // absent when no plugin has anything to say, so the payload of a panel
+        // without such plugins stays as it was.
+        $extensions = app(\Dskripchenko\LaravelAdmin\Plugin\FrontendExtensions::class)->config($panel->id, $request);
+        if ($extensions !== []) {
+            $payload['extensions'] = $extensions;
+        }
+
+        return $payload;
     }
 
     /**

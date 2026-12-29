@@ -83,6 +83,7 @@ Vue 组件使用自有构建的模式。
 - [布局参考](layouts-reference.md)
 - [API 参考](api-reference.md)
 - [前端扩展](frontend-extension.md)
+- [前端插件](frontend-plugins.md)
 - [测试](testing.md)
 - [迁移指南](migration-guide.md)
 - [演示模式](demo-mode.md)

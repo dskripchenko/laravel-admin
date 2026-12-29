@@ -124,6 +124,21 @@ abstract class Field implements Renderable
     }
 
     /**
+     * Marks the field as holding sensitive input (a token, a passport number).
+     *
+     * The mark rides in the manifest as `attributes.sensitive` and reaches the
+     * DOM as `data-sensitive="true"` on the field's wrapper, where a frontend
+     * plugin reads it through the `field:focus` event. It changes nothing in the
+     * field itself: validation, storage and rendering stay as they were.
+     */
+    public function sensitive(bool $sensitive = true): static
+    {
+        $this->attributes['sensitive'] = $sensitive;
+
+        return $this;
+    }
+
+    /**
      * The field's width in RowsLayout's twelve-column grid.
      *
      * By default — when this is never called — the field takes the whole width

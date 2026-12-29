@@ -533,6 +533,10 @@ SPA 会把他们留在个人资料的 "Security" 部分，直到开启 2FA。
 `php artisan admin:publish`。`public/vendor/admin` 可以像其他公共资源一样提交到仓库，
 或在 CI 中构建。
 
+**插件资源。** 为面板附带脚本的包（参见[前端插件](frontend-plugins.md)）会用标签
+`admin-plugin-assets` 注册自己的文件，`admin:publish` 会把它们与面板的 bundle 一并复制。
+同一个钩子让它们保持最新，不需要另加步骤。
+
 **您自己的构建**——用于以 Vue 编写的自定义字段、小部件、布局或页面：
 
 ```bash

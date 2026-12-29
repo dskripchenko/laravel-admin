@@ -10,6 +10,7 @@
 import { useToast } from '@dskripchenko/ui'
 import { trSafe } from './i18n'
 import { apiErrorMessage } from '../api/errors'
+import { emitAdminEvent } from '../plugins/events'
 
 interface Options {
   title?: string
@@ -42,16 +43,20 @@ export function suppressErrorToasts(ms = 1500): void {
 export const adminToast = {
   success(message: string, opts?: Options): void {
     useToast().success(shorthand(message, opts, 'success'))
+    emitAdminEvent('toast', { level: 'success' })
   },
   error(message: string, opts?: Options): void {
     if (Date.now() < errorsSuppressedUntil) return
     useToast().error(shorthand(message, { duration: 6000, ...(opts ?? {}) }, 'error'))
+    emitAdminEvent('toast', { level: 'error' })
   },
   warning(message: string, opts?: Options): void {
     useToast().warning(shorthand(message, opts, 'warning'))
+    emitAdminEvent('toast', { level: 'warning' })
   },
   info(message: string, opts?: Options): void {
     useToast().info(shorthand(message, opts, 'info'))
+    emitAdminEvent('toast', { level: 'info' })
   },
 }
 

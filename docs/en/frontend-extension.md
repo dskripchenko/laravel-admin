@@ -10,6 +10,9 @@ locale: en
 The SPA bundle ships with default field/layout/widget/infolist registries.
 Host projects can register custom Vue components without forking.
 
+To ship a script in a package instead, one that runs in the panel without a
+build in the host, see [Frontend plugins](frontend-plugins.md).
+
 ## Mount
 
 ```js

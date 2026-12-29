@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import MockAdapter from 'axios-mock-adapter'
 import { createAdminClient } from './client'
+import { adminEvents, clearAdminEvents } from '../plugins/events'
 import {
   ApiError,
   ForbiddenError,
@@ -193,5 +194,68 @@ describe('AdminClient', () => {
     // Not an envelope, so the raw data comes back.
     const data = await client.get<string>('/export')
     expect(data).toBe('csv,data\n1,2')
+  })
+})
+
+describe('AdminClient: request events', () => {
+  let client: ReturnType<typeof createAdminClient>
+  let mock: MockAdapter
+  const starts: Array<{ id: number; background: boolean }> = []
+  const ends: Array<{ id: number; ms: number; ok: boolean; error?: string }> = []
+
+  beforeEach(() => {
+    starts.length = 0
+    ends.length = 0
+    client = createAdminClient({ baseURL: 'http://api.test', csrfToken: 'csrf-test', locale: 'ru' })
+    mock = new MockAdapter(client.raw)
+    adminEvents.on('request:start', (p) => starts.push(p))
+    adminEvents.on('request:end', (p) => ends.push(p))
+  })
+
+  afterEach(() => {
+    mock.reset()
+    clearAdminEvents()
+  })
+
+  it('reports the start and the successful end of a request', async () => {
+    mock.onGet('/ping').reply(200, { success: true, payload: { ok: true } })
+
+    await client.get('/ping')
+
+    expect(starts).toEqual([{ id: 1, background: false }])
+    expect(ends).toHaveLength(1)
+    expect(ends[0]).toMatchObject({ id: 1, ok: true })
+    expect(ends[0]!.ms).toBeGreaterThanOrEqual(0)
+  })
+
+  it('marks a request the panel makes on its own as background', async () => {
+    mock.onGet('/poll').reply(200, { success: true, payload: {} })
+
+    await client.get('/poll', { background: true })
+
+    expect(starts[0]!.background).toBe(true)
+  })
+
+  it.each([
+    [401, 'unauthenticated'],
+    [403, 'forbidden'],
+    [404, 'notFound'],
+    [422, 'validation'],
+    [500, 'server'],
+  ])('reports a %s answer as %s', async (status, error) => {
+    mock.onGet('/fail').reply(status, { success: false, payload: { errorKey: 'x', message: 'x', messages: {} } })
+
+    await expect(client.get('/fail')).rejects.toBeDefined()
+
+    expect(ends).toHaveLength(1)
+    expect(ends[0]).toMatchObject({ ok: false, error })
+  })
+
+  it('reports a network failure', async () => {
+    mock.onGet('/down').networkError()
+
+    await expect(client.get('/down')).rejects.toBeInstanceOf(NetworkError)
+
+    expect(ends[0]).toMatchObject({ ok: false, error: 'network' })
   })
 })

@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Frontend plugins: `ProvidesFrontend` and a typed event bus.** An
+  `AdminPlugin` that also implements `ProvidesFrontend` ships a script (and a
+  stylesheet) next to the prebuilt panel bundle. The shell prints the assets of
+  the current panel's plugins after the panel's own, with the CSP nonce, and the
+  plugin's `frontendConfig()` arrives as `bootstrap.extensions[name]`; the key
+  is absent when no plugin has anything to say, so a panel without such
+  plugins renders exactly as before. A plugin whose methods throw is reported
+  and skipped. On the browser side the script installs itself with
+  `(window.__ADMIN_PLUGINS__ ??= []).push({ name, api: 1, install })`, in any
+  load order, and gets a narrow context (config, user, session flags, theme, locale, page,
+  a translator) and `ctx.events`, a typed bus of what happens in the panel:
+  navigation, requests (with a flag for the panel's own polls), toasts,
+  confirm and reveal dialogs, search, focus in a field, theme and locale
+  changes. The payloads carry types and technical numbers only, never typed
+  text, a query or a record, and a type-level guard keeps it that way. The bus
+  and the plugin types are exported from the package entry (`adminEvents`,
+  `AdminFrontendPlugin`, `AdminPluginContext`, `ADMIN_FRONTEND_API`). The
+  new page [Frontend plugins](docs/en/frontend-plugins.md) (en, ru, de, zh)
+  covers the contract and the event catalogue.
+- **`ctx.config` follows the person who signs in.** A page opened on the login
+  form carries a guest's `bootstrap.extensions`. After a sign-in without a
+  reload the panel reads `GET /system/bootstrap` in the background (flagged
+  `background: true` in `request:start`), swaps what `ctx.config` returns and
+  sends the new event `config:change`. A sign-out changes nothing by itself;
+  a failed read keeps the earlier config and warns in the console; an answer
+  that arrives after a newer request, a sign-out or a teardown is dropped; with
+  no plugin installed the panel does not ask until the first one installs.
+- **`download:start` and `download:end` events.** The export of a resource list
+  (CSV, JSON, XLSX, PDF) tells frontend plugins when the file is requested and
+  when it is saved or failed (`ok`). A link the browser follows and the
+  dashboard's in-page JSON snapshot are not reported, and the events carry no
+  file name, URL or size.
+- **`Field::sensitive()`.** Marks a field that holds something private (a
+  passport number, recovery codes). The mark rides in the manifest as
+  `attributes.sensitive` and reaches the page as `data-sensitive="true"` on the
+  field's wrapper, so the `field:focus` event reports `sensitive: true` for it,
+  as it already did for a password input. Nothing else about the field changes.
+- **`admin:publish` publishes the assets of frontend plugins.** A plugin's
+  service provider registers its built files under the tag
+  `ProvidesFrontend::PUBLISH_TAG` (`admin-plugin-assets`), and `admin:publish`
+  (hence `admin:install` and the composer hook) copies them next to the panel's
+  bundle, also when `public/vendor/admin` is an `admin:link` symlink.
+  `ProvidesFrontend` gains only the constant; its methods are unchanged.
+
 ## 1.82.1
 
 ### Fixed

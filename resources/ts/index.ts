@@ -148,6 +148,20 @@ export type {
   TitleGuardOptions,
 } from './router'
 
+// Frontend plugins: the event bus and the plugin contract (ProvidesFrontend on the PHP side)
+export { adminEvents } from './plugins/events'
+export type {
+  AdminEventMap,
+  AdminEventName,
+  AdminEventHandler,
+  AdminEvents,
+  PageKind,
+  RequestErrorKind,
+  FieldKind,
+} from './plugins/events'
+export { ADMIN_FRONTEND_API } from './plugins/frontend'
+export type { AdminFrontendPlugin, AdminPluginContext } from './plugins/frontend'
+
 // Menu store
 export { useMenuStore } from './stores/menu'
 export type { MenuItem, MenuGroup } from './stores/menu'

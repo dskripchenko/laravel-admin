@@ -4,7 +4,7 @@
  * fixture tests/Feature/ReorderTest.php posts, so the two sides cannot drift
  * apart again.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { createRouter, createMemoryHistory, type Router } from 'vue-router'
@@ -16,6 +16,7 @@ import { createAdminClient } from '../../api/client'
 import { useManifestStore } from '../../stores/manifest'
 import { useAuthStore } from '../../stores/auth'
 import { useResourceIndexStore } from '../../stores/resourceIndex'
+import { adminEvents } from '../../plugins/events'
 import reorderRequest from '../../__fixtures__/reorder-request.json'
 
 const Stub = defineComponent({ name: 'Stub', render: () => h('div') })
@@ -166,6 +167,41 @@ describe('ResourceIndexPage ↔ ResourceController contract', () => {
       q: 'abc',
       filters: { status: 'a,b' },
       order: [{ column: 'name', direction: 'desc' }],
+    })
+  })
+
+  describe('the export, as frontend plugins see it', () => {
+    async function runExport(): Promise<string[]> {
+      seedManifest({ exportable: ['csv'] })
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+      const urlApi = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown }
+      urlApi.createObjectURL = () => 'blob:x'
+      urlApi.revokeObjectURL = () => undefined
+      const { wrapper } = await mountPage()
+      const seen: string[] = []
+      const stop = adminEvents.onAny((name, payload) => {
+        if (name.startsWith('download')) seen.push(`${name} ${JSON.stringify(payload)}`)
+      })
+      await (wrapper.vm as unknown as { $: { setupState: { onExport: (f: string) => Promise<void> } } })
+        .$.setupState.onExport('csv')
+      await flushPromises()
+      stop()
+      click.mockRestore()
+      return seen
+    }
+
+    it('reports download:start and download:end { ok: true } around a file that arrives', async () => {
+      mock.onPost('/items/export').reply(200, 'id\n1\n')
+
+      expect(await runExport()).toEqual(['download:start {}', 'download:end {"ok":true}'])
+    })
+
+    it('reports download:end { ok: false } when the server refuses', async () => {
+      mock.onPost('/items/export').reply(500, { success: false, message: 'boom' })
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      expect(await runExport()).toEqual(['download:start {}', 'download:end {"ok":false}'])
+      logged.mockRestore()
     })
   })
 

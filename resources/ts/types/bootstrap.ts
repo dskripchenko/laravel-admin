@@ -111,6 +111,12 @@ export interface AdminBootstrap {
   /** The panel's id; older backends do not send it in their bootstrap */
   panel?: string
   plugins: string[]
+  /**
+   * What the panel's frontend plugins asked their PHP side to hand over, keyed by
+   * plugin name. Absent when no plugin has anything. It reaches the login page
+   * too, so it must not hold anything a visitor may not see.
+   */
+  extensions?: Record<string, unknown>
   unread_notifications_count: number
   config: AdminBootstrapConfig
   /** Demo mode; null or absent when it is off. */

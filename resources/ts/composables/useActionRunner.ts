@@ -24,6 +24,7 @@ import { useRouter, type Router } from 'vue-router'
 import { getAdminClient } from '../stores/registry'
 import { ValidationError, apiErrorMessage } from '../api/errors'
 import { adminToast } from '../stores/toast'
+import { emitAdminEvent } from '../plugins/events'
 import { trSafe as tr, tRaw } from '../stores/i18n'
 
 export interface ActionConfirm {
@@ -258,6 +259,7 @@ export function useActionRunner(executor: ActionExecutor) {
   function confirm(opts: ActionConfirm | string, destructive = false): Promise<boolean> {
     const c = typeof opts === 'string' ? { message: opts } : opts
     // A second question replaces an unanswered one, which counts as a no.
+    if (confirmState.open) emitAdminEvent('confirm:close', { accepted: false })
     confirmResolve?.(false)
     confirmState.title = c.title ?? tr('Подтверждение')
     confirmState.message = c.message
@@ -265,13 +267,16 @@ export function useActionRunner(executor: ActionExecutor) {
     confirmState.cancelLabel = c.cancelLabel ?? tr('Отмена')
     confirmState.destructive = destructive
     confirmState.open = true
+    emitAdminEvent('confirm:open', { destructive, origin: 'action' })
     return new Promise<boolean>((resolve) => {
       confirmResolve = resolve
     })
   }
 
   function resolveConfirm(ok: boolean): void {
+    const wasOpen = confirmState.open
     confirmState.open = false
+    if (wasOpen) emitAdminEvent('confirm:close', { accepted: ok })
     const resolve = confirmResolve
     confirmResolve = null
     resolve?.(ok)

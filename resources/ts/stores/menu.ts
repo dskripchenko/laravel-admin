@@ -215,7 +215,7 @@ export const useMenuStore = defineStore('admin-menu', () => {
   async function refreshCounters(): Promise<void> {
     if (!isLoaded.value) return
     try {
-      const res = await getAdminClient().get<CountersResponse>('/system/menuCounters')
+      const res = await getAdminClient().get<CountersResponse>('/system/menuCounters', { background: true })
       if (res && res.badges && typeof res.badges === 'object' && Object.keys(res.badges).length > 0) {
         items.value = withBadges(items.value, res.badges)
       }
