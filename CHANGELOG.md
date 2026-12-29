@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.82.1
+
+### Fixed
+
+- **Code blocks scroll as one.** `Layout::code()` with `maxHeight()` had two
+  scrollers: the code scrolled inside the block on its own while the line
+  numbers scrolled with the body, so the numbers ran past the end of the code
+  and the horizontal scrollbar floated under the last line. The body now
+  scrolls both together, the scrollbar sits at the bottom edge and the line
+  numbers stay in view while a long line scrolls sideways. Comes with
+  `@dskripchenko/ui` 1.71.1 (`UidCode`); the prebuilt bundle in `public/` is
+  rebuilt and the peer range is now `^1.71.1`.
+
 ## 1.82.0
 
 ### Added
