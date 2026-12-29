@@ -9,6 +9,7 @@
  */
 import { reactive } from 'vue'
 import { trSafe as tr } from '../stores/i18n'
+import { emitAdminEvent } from '../plugins/events'
 
 export interface ConfirmOptions {
   message: string
@@ -43,6 +44,7 @@ let pending: ((ok: boolean) => void) | null = null
 export function confirmDialog(opts: ConfirmOptions | string): Promise<boolean> {
   const c = typeof opts === 'string' ? { message: opts } : opts
   // A second question replaces an unanswered one, which counts as a no.
+  if (confirmState.open) emitAdminEvent('confirm:close', { accepted: false })
   pending?.(false)
   confirmState.title = c.title ?? tr('Подтверждение')
   confirmState.message = c.message
@@ -50,6 +52,7 @@ export function confirmDialog(opts: ConfirmOptions | string): Promise<boolean> {
   confirmState.cancelLabel = c.cancelLabel ?? tr('Отмена')
   confirmState.destructive = c.destructive === true
   confirmState.open = true
+  emitAdminEvent('confirm:open', { destructive: confirmState.destructive, origin: 'dialog' })
   return new Promise<boolean>((resolve) => {
     pending = resolve
   })
@@ -67,7 +70,9 @@ export function forceDeleteWording(): { title: string; confirmLabel: string; des
 
 /** Answers the open question (the dialog's buttons, its cross, Escape). */
 export function resolveConfirmDialog(ok: boolean): void {
+  const wasOpen = confirmState.open
   confirmState.open = false
+  if (wasOpen) emitAdminEvent('confirm:close', { accepted: ok })
   const resolve = pending
   pending = null
   resolve?.(ok)

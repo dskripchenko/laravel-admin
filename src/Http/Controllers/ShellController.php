@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Dskripchenko\LaravelAdmin\Http\Controllers;
 
+use Dskripchenko\LaravelAdmin\Panel\Panels;
+use Dskripchenko\LaravelAdmin\Plugin\FrontendExtensions;
 use Dskripchenko\LaravelAdmin\Support\BootstrapBuilder;
 use Dskripchenko\LaravelAdmin\Support\PrebuiltAssets;
 use Dskripchenko\LaravelAdmin\Support\ViteManifest;
@@ -68,6 +70,9 @@ final class ShellController
      * what to run instead of rendering a blank page; `stale` that the
      * published prebuilt copy is older than the installed package.
      *
+     * The assets of the current panel's plugins that implement ProvidesFrontend
+     * follow the panel's own, so the panel's bundle runs first.
+     *
      * @return array{css: list<string>, js: list<string>, missing: bool, stale: bool}
      */
     private function resolveAssets(): array
@@ -97,10 +102,15 @@ final class ShellController
             }
         }
 
+        // `missing` is settled above: a plugin's script is no substitute for the panel's own.
+        $missing = $js === [];
+
+        $extra = app(FrontendExtensions::class)->assets(Panels::current()->id);
+
         return [
-            'css' => array_values(array_unique($css)),
-            'js' => array_values(array_unique($js)),
-            'missing' => $js === [],
+            'css' => array_values(array_unique([...$css, ...$extra['css']])),
+            'js' => array_values(array_unique([...$js, ...$extra['js']])),
+            'missing' => $missing,
             'stale' => $stale,
         ];
     }

@@ -24,6 +24,7 @@ import { useMenuStore, type MenuItem } from '../../stores/menu'
 import { useUserNavStore } from '../../stores/userNav'
 import { testIdOf } from '../../composables/testId'
 import { useI18nStore } from '../../stores/i18n'
+import { emitAdminEvent } from '../../plugins/events'
 import { resolveIcon } from './iconRegistry'
 
 interface Props {
@@ -217,6 +218,10 @@ async function runSearch(q: string): Promise<void> {
     serverGroups.value = Array.isArray(res.groups)
       ? res.groups.map((g) => ({ ...g, key: g.key ?? g.slug ?? g.label }))
       : []
+    // The count is read once the groups are merged with the local ones; the query is never passed on.
+    void nextTick(() => {
+      if (mine === seq) emitAdminEvent('search:results', { count: flatHits.value.length, empty: flatHits.value.length === 0 })
+    })
   } catch {
     if (mine === seq) serverGroups.value = []
   } finally {
@@ -261,6 +266,9 @@ watch(open, (isOpen) => {
     activeIndex.value = 0
     loadMenuTabs()
     void nextTick(() => inputRef.value?.focus())
+    emitAdminEvent('search:open')
+  } else {
+    emitAdminEvent('search:close')
   }
 })
 </script>

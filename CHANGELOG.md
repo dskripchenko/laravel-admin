@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Frontend plugins: `ProvidesFrontend` and a typed event bus.** An
+  `AdminPlugin` that also implements `ProvidesFrontend` ships a script (and a
+  stylesheet) next to the prebuilt panel bundle. The shell prints the assets of
+  the current panel's plugins after the panel's own, with the CSP nonce, and the
+  plugin's `frontendConfig()` arrives as `bootstrap.extensions[name]`; the key
+  is absent when no plugin has anything to say, so a panel without such
+  plugins renders exactly as before. A plugin whose methods throw is reported
+  and skipped. On the browser side the script installs itself with
+  `(window.__ADMIN_PLUGINS__ ??= []).push({ name, api: 1, install })`, in any
+  load order, and gets a narrow context (config, user, session flags, theme, locale, page,
+  a translator) and `ctx.events`, a typed bus of what happens in the panel:
+  navigation, requests (with a flag for the panel's own polls), toasts,
+  confirm and reveal dialogs, search, focus in a field, theme and locale
+  changes. The payloads carry types and technical numbers only, never typed
+  text, a query or a record, and a type-level guard keeps it that way. The bus
+  and the plugin types are exported from the package entry (`adminEvents`,
+  `AdminFrontendPlugin`, `AdminPluginContext`, `ADMIN_FRONTEND_API`).
 ## 1.82.1
 
 ### Fixed

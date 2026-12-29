@@ -65,6 +65,9 @@ import { registerBuiltinComponents } from './components/render/builtin'
 import { registerBuiltinWidgets } from './components/dashboard/builtin'
 import { registerBuiltinInfolistEntries } from './components/infolist/builtin'
 
+import { emitAdminEvent, pageKindOf, setCurrentAdminPage } from './plugins/events'
+import { installFrontendPlugins } from './plugins/frontend'
+
 import type { AdminBootstrap } from './types/bootstrap'
 
 export interface CreateAdminAppPages {
@@ -247,14 +250,24 @@ export function createAdminApp(
   //     pending-- when it ends.
   const navStore = useNavigationStore()
   router.beforeEach((to, from, next) => {
-    if (to.fullPath !== from.fullPath) navStore.start()
+    if (to.fullPath !== from.fullPath) {
+      navStore.start()
+      emitAdminEvent('navigation:start')
+    }
     next()
   })
-  router.afterEach(() => {
+  router.afterEach((to, _from, failure) => {
     navStore.end()
+    emitAdminEvent('navigation:end')
+    if (!failure) {
+      const kind = pageKindOf(to.name)
+      setCurrentAdminPage(kind)
+      emitAdminEvent('page:enter', { kind })
+    }
   })
   router.onError(() => {
     navStore.end()
+    emitAdminEvent('navigation:end')
   })
 
   // 5.2 Pre-fetch the resource data BEFORE the page mounts. This keeps the
@@ -385,8 +398,35 @@ export function createAdminApp(
     return Promise.reject(error)
   })
 
+  // 6.2 State changes that frontend plugins may follow. Only flags and codes
+  //     are emitted, never the user's data.
+  const flags = (): { authenticated: boolean; impersonating: boolean; rolePreview: boolean } => {
+    const user = useAuthStore().user
+    return {
+      authenticated: user !== null,
+      impersonating: user?.impersonator != null,
+      rolePreview: user?.rolePreview != null,
+    }
+  }
+  watch(
+    () => JSON.stringify(flags()),
+    () => emitAdminEvent('auth:change', flags()),
+  )
+  watch(
+    () => useThemeStore().current,
+    (theme) => emitAdminEvent('theme:change', { theme: theme === 'dark' ? 'dark' : 'light' }),
+  )
+  watch(
+    () => useLocaleStore().current,
+    (locale) => emitAdminEvent('locale:change', { locale }),
+  )
+
   // 7. host hook
   options.onAppCreated?.(app)
+
+  // 8. frontend plugins: the queue is taken over here, so a plugin script that
+  //    loads before or after this point is installed exactly once.
+  installFrontendPlugins({ bootstrap, base })
 
   return { app, router, client }
 }

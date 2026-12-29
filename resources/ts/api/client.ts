@@ -16,7 +16,27 @@
 
 import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios'
 import { isSuccess, type ApiEnvelope, type ErrorEnvelope } from './envelope'
-import { NetworkError, stampError, toApiError, UnauthenticatedError } from './errors'
+import {
+  ApiError,
+  ForbiddenError,
+  NetworkError,
+  NotFoundError,
+  stampError,
+  toApiError,
+  UnauthenticatedError,
+  ValidationError,
+} from './errors'
+import { emitAdminEvent, type RequestErrorKind } from '../plugins/events'
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * The panel made this request on its own, a poll for instance, not on
+     * behalf of the person. Frontend plugins see the flag in `request:start`.
+     */
+    background?: boolean
+  }
+}
 
 export interface ClientOptions {
   baseURL: string
@@ -68,8 +88,18 @@ export function createAdminClient(opts: ClientOptions): AdminClient {
   // so when a fresh cookie is there we REMOVE the static header; otherwise the
   // stale token gives a 419 on setTheme, setLocale and any POST after a
   // client-side login without a reload.
+  // The requests in flight, by X-Request-Id, for the request:* events.
+  const inflight = new Map<string, { id: number; startedAt: number }>()
+  let lastId = 0
+
   instance.interceptors.request.use((config) => {
     if (!config.headers.has('X-Request-Id')) config.headers.set('X-Request-Id', newRequestId())
+    const requestId = requestIdOf(config.headers)
+    if (requestId !== null) {
+      const id = ++lastId
+      inflight.set(requestId, { id, startedAt: Date.now() })
+      emitAdminEvent('request:start', { id, background: config.background === true })
+    }
     const xsrf = readCookie('XSRF-TOKEN')
     if (xsrf) {
       config.headers.set('X-XSRF-TOKEN', decodeURIComponent(xsrf))
@@ -116,6 +146,29 @@ export function createAdminClient(opts: ClientOptions): AdminClient {
     },
   )
 
+  // Runs after the unwrapping above, so a failure arrives here as the ApiError
+  // that the callers get. Only the outcome is reported, never the data.
+  const finish = (requestId: string | null, error?: unknown): void => {
+    const started = requestId === null ? undefined : inflight.get(requestId)
+    if (requestId === null || started === undefined) return
+    inflight.delete(requestId)
+    const ms = Math.max(0, Date.now() - started.startedAt)
+    if (error === undefined) emitAdminEvent('request:end', { id: started.id, ms, ok: true })
+    else emitAdminEvent('request:end', { id: started.id, ms, ok: false, error: errorKindOf(error) })
+  }
+  instance.interceptors.response.use(
+    (response) => {
+      finish(requestIdOf(response.config?.headers))
+      return response
+    },
+    (error: unknown) => {
+      const requestId =
+        error instanceof ApiError || error instanceof NetworkError ? error.requestId : null
+      finish(requestId, error)
+      return Promise.reject(error)
+    },
+  )
+
   const wrap = <T>(method: 'get' | 'delete', url: string, config?: AxiosRequestConfig): Promise<T> =>
     instance[method]<unknown, { data: T }>(url, config).then((r) => r.data)
 
@@ -156,6 +209,15 @@ export function newRequestId(): string {
     return out
   }
   return `${hex(4)}-${hex(4)}`
+}
+
+function errorKindOf(error: unknown): RequestErrorKind {
+  if (error instanceof NetworkError) return 'network'
+  if (error instanceof UnauthenticatedError) return 'unauthenticated'
+  if (error instanceof ForbiddenError) return 'forbidden'
+  if (error instanceof NotFoundError) return 'notFound'
+  if (error instanceof ValidationError) return 'validation'
+  return 'server'
 }
 
 function requestIdOf(headers: unknown): string | null {

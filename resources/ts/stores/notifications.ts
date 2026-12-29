@@ -80,6 +80,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
     const client = getAdminClient()
     const result = await client.get<{ count: number; data: NotificationItem[] }>(
       '/notifications/unread',
+      { background: true },
     )
     unreadCount.value = result.count
     // The items are not replaced while another filter is open.
