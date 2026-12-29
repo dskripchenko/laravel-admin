@@ -31,6 +31,25 @@ it('Number supports parent visibility and optional blur clamping', function (): 
     expect($f->toArray()['parentReactive'])->toBe(['counters' => false]);
 });
 
+it('visibleWhenParent combines several calls and leaves visibleWhen alone', function (): void {
+    $f = Number::make('quantity')
+        ->visibleWhen('kind', 'box')
+        ->visibleWhenParent('counters', false)
+        ->visibleWhenParent('mode', ['a', 'b']);
+
+    $manifest = $f->toArray();
+    expect($manifest['reactive'])->toBe(['kind' => 'box']);
+    expect($manifest['parentReactive'])->toBe(['counters' => false, 'mode' => ['a', 'b']]);
+    expect(Number::make('plain')->toArray()['parentReactive'])->toBeNull();
+});
+
+it('Number keeps blur clamping on by default and passes precision on', function (): void {
+    $f = Number::make('price')->precision(2);
+
+    expect($f->getAttribute('clampOnBlur'))->toBeNull();
+    expect($f->toArray()['attributes']['precision'])->toBe(2);
+});
+
 it('Password has type=password', function (): void {
     expect(Password::make('p')->fieldType())->toBe('password');
 });

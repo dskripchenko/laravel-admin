@@ -36,10 +36,10 @@ final class Number extends Field
     }
 
     /**
-     * Controls whether typed values are clamped to min/max on blur.
-     *
-     * Stepper buttons remain bounded when this is disabled. The default keeps
-     * the historical behaviour of the frontend number input.
+     * Controls whether a typed value is pulled into min/max when the input
+     * loses focus. On by default. Off, the typed value is kept so that the
+     * server-side validation can answer it; the stepper buttons and the arrow
+     * keys still stay within min/max.
      */
     public function clampOnBlur(bool $clamp = true): static
     {

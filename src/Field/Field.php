@@ -157,9 +157,18 @@ abstract class Field implements Renderable
     }
 
     /**
-     * Makes the field visible only while an enclosing form context holds the
-     * given value. This is useful for fields nested in Repeater or Builder
-     * items, where visibleWhen() deliberately remains local to the item.
+     * Makes the field visible only while a field of an enclosing form holds the
+     * given value. This is useful for fields nested in Repeater, Builder or
+     * Group, where visibleWhen() deliberately remains local to the item.
+     *
+     * The field is looked up from the nearest enclosing context outward, and
+     * the first context that holds it answers (an inner field of the same name
+     * shadows an outer one). Several calls are combined with AND; the value is
+     * compared like visibleWhen()'s: strictly, or any-of for a list. A field
+     * no enclosing context holds hides this one.
+     *
+     * Usage:
+     *   Input::make('label')->visibleWhenParent('counters', false)
      */
     public function visibleWhenParent(string $field, mixed $expected): static
     {

@@ -99,7 +99,7 @@ const fieldProps = computed(() => {
   // `attributes`: suggestions, options, multiple, currency and the rest. We
   // spread them to the top level, since the field components expect the props
   // unwrapped.
-  const { type: _type, attributes, reactive: _reactive, parentReactive: _parentReactive, ...rest } = props.node
+  const { type: _type, attributes, ...rest } = props.node
   const attrs = (attributes as Record<string, unknown> | undefined) ?? {}
   return { ...rest, ...attrs }
 })

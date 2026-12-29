@@ -62,15 +62,21 @@ Textarea::make('description')->rows(6),
 Number::make('price')->min(0)->max(99999)->step(0.01),
 Number::make('quantity')->integer(),
 Number::make('quantity')->min(0)->clampOnBlur(false), // keep a negative input for server validation
+Number::make('price')->step(0.1)->precision(1),
 ```
 
 `visibleWhen()` resolves fields only in the current context. Use
 `visibleWhenParent()` inside `Repeater`, `Builder`, or `Group` when visibility
-depends on an enclosing form field. Hidden values are never cleared.
+depends on an enclosing form field. The field is looked up outward from the
+nearest enclosing form, and the first form that holds it answers (an inner field
+of the same name shadows an outer one). Several conditions are combined with
+AND, a list means any-of, and a field no enclosing form holds hides this one.
+Hidden values are never cleared.
 
-`Number` keeps its historical blur clamping by default. With
-`clampOnBlur(false)`, the typed number is kept for server-side validation while
-the increment and decrement buttons still honour `min` and `max`.
+On blur `Number` pulls a typed value into `min` and `max` by default. With
+`clampOnBlur(false)` the typed number is kept, so server-side validation can
+answer it, while the increment and decrement buttons and the arrow keys still
+honour `min` and `max`. `precision(n)` rounds to `n` decimals.
 
 ### Slug
 
