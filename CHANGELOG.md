@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.83.0
+
 ### Added
 
 - **Frontend plugins: `ProvidesFrontend` and a typed event bus.** An
