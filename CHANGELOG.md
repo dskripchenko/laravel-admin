@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.82.0
+
 ### Added
 
 - **`Field::visibleWhenParent()`: visibility by a field of an enclosing form.**
@@ -20,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   steppers and the arrow keys still stay in range. On by default, so nothing
   changes. Needs `@dskripchenko/ui` with the `clampOnBlur` prop of
   `UidNumberInput`. `Number::precision()` is documented and reaches the input.
+
+### Changed
+
+- **The panel needs `@dskripchenko/ui` 1.71.0**, which adds the `clampOnBlur`
+  prop of `UidNumberInput`.
 
 ## 1.81.1
 
