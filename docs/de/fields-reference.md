@@ -20,6 +20,7 @@ Alle Felder erweitern `Dskripchenko\LaravelAdmin\Field\Field`. Gemeinsam ist ihn
 ->onCreate(false)      // im Erstellungsformular ausblenden; ebenso onUpdate(), onView()
 ->visibleWhen('driver', 's3')          // nur anzeigen, solange ein anderes Feld einen Wert hat
 ->visibleWhen('driver', ['s3', 'minio']) // ...oder einen von mehreren Werten
+->visibleWhenParent('counters', false)   // Bedingung aus einem umschließenden Kontext
 ->span(6)              // Breite im 12-Spalten-Raster eines Rows-Layouts
 ->canSee(fn () => Gate::allows('manage-billing')) // serverseitige Sichtbarkeit
 ->readonly()
@@ -64,7 +65,24 @@ Textarea::make('description')->rows(6),
 ```php
 Number::make('price')->min(0)->max(99999)->step(0.01),
 Number::make('quantity')->integer(),
+Number::make('quantity')->min(0)->clampOnBlur(false), // negative Eingabe der Server-Validierung überlassen
+Number::make('price')->step(0.1)->precision(1),
 ```
+
+`visibleWhen()` sucht Felder nur im aktuellen Kontext. Für Felder in `Repeater`,
+`Builder` oder `Group`, die auf ein Feld des umschließenden Formulars reagieren
+sollen, verwenden Sie `visibleWhenParent()`. Das Feld wird vom nächsten
+umschließenden Formular nach außen gesucht, und das erste Formular, das es
+enthält, antwortet (ein inneres Feld gleichen Namens verdeckt das äußere).
+Mehrere Bedingungen werden mit UND verknüpft, eine Liste bedeutet „einer von
+mehreren“, und ein Feld, das kein umschließendes Formular enthält, blendet dieses
+aus. Werte ausgeblendeter Felder werden nie geleert.
+
+`Number` zieht einen eingegebenen Wert beim Verlassen des Feldes standardmäßig in
+`min` und `max` zurück. Mit `clampOnBlur(false)` bleibt die eingegebene Zahl
+erhalten, damit die serverseitige Validierung antworten kann; die Schaltflächen
+zum Erhöhen und Verringern und die Pfeiltasten halten `min` und `max` weiterhin
+ein. `precision(n)` rundet auf `n` Dezimalstellen.
 
 ### Slug
 

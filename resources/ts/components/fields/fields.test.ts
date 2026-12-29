@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, type Component } from 'vue'
+import { UidNumberInput } from '@dskripchenko/ui'
 import { provideFormState, useFormState } from '../render/formState'
 import TextField from './TextField.vue'
 import TextAreaField from './TextAreaField.vue'
@@ -77,6 +78,30 @@ describe('NumberField', () => {
     const input = w.find('input')
     expect(input.exists()).toBe(true)
     expect(input.attributes('type')).toBe('number')
+  })
+
+  it('pulls a typed value into min and max on blur by default', async () => {
+    const initial: Record<string, unknown> = { x: 0 }
+    const w = wrap(NumberField, initial, { name: 'x', min: 0 })
+    await w.find('input').setValue('-1')
+    await w.find('input').trigger('blur')
+    expect(initial.x).toBe(0)
+  })
+
+  it('keeps an out-of-range typed value on blur when clampOnBlur is off', async () => {
+    const initial: Record<string, unknown> = { x: 0 }
+    const w = wrap(NumberField, initial, { name: 'x', min: 0, clampOnBlur: false })
+    await w.find('input').setValue('-1')
+    expect(initial.x).toBe(-1)
+    await w.find('input').trigger('blur')
+    expect(initial.x).toBe(-1)
+  })
+
+  it('hands precision and clampOnBlur to the uid input', () => {
+    const w = wrap(NumberField, { x: 1 }, { name: 'x', precision: 2, clampOnBlur: false })
+    const input = w.findComponent(UidNumberInput)
+    expect(input.props('precision')).toBe(2)
+    expect(input.props('clampOnBlur')).toBe(false)
   })
 })
 

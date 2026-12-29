@@ -20,6 +20,7 @@ translated_at: 2026-10-02
 ->onCreate(false)      // 在创建表单中隐藏；另有 onUpdate()、onView()
 ->visibleWhen('driver', 's3')          // 仅当另一个字段为某个值时显示
 ->visibleWhen('driver', ['s3', 'minio']) // ……或为多个值中的任意一个时显示
+->visibleWhenParent('counters', false)   // 来自外层表单上下文的条件
 ->span(6)              // 在 Rows 布局的 12 列网格中的宽度
 ->canSee(fn () => Gate::allows('manage-billing')) // 服务端可见性
 ->readonly()
@@ -55,7 +56,19 @@ Textarea::make('description')->rows(6),
 ```php
 Number::make('price')->min(0)->max(99999)->step(0.01),
 Number::make('quantity')->integer(),
+Number::make('quantity')->min(0)->clampOnBlur(false), // 把负数输入交给服务端校验
+Number::make('price')->step(0.1)->precision(1),
 ```
+
+`visibleWhen()` 只在当前上下文中查找字段。对于 `Repeater`、`Builder` 或 `Group`
+内、需要响应外层表单字段的字段，请使用 `visibleWhenParent()`。字段从最近的外层
+表单向外查找，由第一个包含它的表单作答（同名的内层字段会遮住外层字段）。多个
+条件按“与”组合，列表表示“任一值”，没有任何外层表单包含该字段时，当前字段会被
+隐藏。被隐藏字段的值不会被清空。
+
+默认情况下，`Number` 在失去焦点时会把输入的值拉回 `min` 与 `max` 之内。使用
+`clampOnBlur(false)` 时会保留输入的数字，交给服务端校验作答；增减按钮和方向键
+仍受 `min` 与 `max` 限制。`precision(n)` 四舍五入到 `n` 位小数。
 
 ### Slug
 

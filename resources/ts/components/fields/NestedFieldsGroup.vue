@@ -8,7 +8,7 @@
  * state.
  */
 import { reactive, watch } from 'vue'
-import { provideFormState } from '../render/formState'
+import { provideFormState, tryUseFormState } from '../render/formState'
 import FieldRenderer, { type FieldNode } from '../render/FieldRenderer.vue'
 
 interface Props {
@@ -20,7 +20,8 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ 'update:modelValue': [value: Record<string, unknown>] }>()
 
 const state = reactive<Record<string, unknown>>({ ...props.modelValue })
-provideFormState(state)
+const parent = tryUseFormState()
+provideFormState(state, {}, parent?.mode, parent ?? undefined)
 
 watch(
   state,

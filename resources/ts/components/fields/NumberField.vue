@@ -12,6 +12,8 @@ interface Props {
   min?: number | null
   max?: number | null
   step?: number | null
+  precision?: number | null
+  clampOnBlur?: boolean
   disabled?: boolean
   readonly?: boolean
 }
@@ -23,6 +25,8 @@ const props = withDefaults(defineProps<Props>(), {
   min: null,
   max: null,
   step: null,
+  precision: null,
+  clampOnBlur: true,
   required: false,
   disabled: false,
   readonly: false,
@@ -54,6 +58,8 @@ function onUpdate(next: number | null): void {
       :min="min ?? undefined"
       :max="max ?? undefined"
       :step="step ?? undefined"
+      :precision="precision ?? undefined"
+      :clamp-on-blur="clampOnBlur"
       :placeholder="placeholder ?? undefined"
       :disabled="disabled"
       :readonly="readonly"

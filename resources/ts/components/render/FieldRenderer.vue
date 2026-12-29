@@ -26,6 +26,7 @@ export interface FieldNode extends Record<string, unknown> {
   type: string
   name: string
   reactive?: Record<string, unknown>
+  parentReactive?: Record<string, unknown>
   visibility?: { create?: boolean; update?: boolean; view?: boolean }
 }
 
@@ -66,6 +67,21 @@ const isReactiveVisible = computed<boolean>(() => {
   return true
 })
 
+const isParentReactiveVisible = computed<boolean>(() => {
+  const reactive = props.node.parentReactive
+  if (!reactive || typeof reactive !== 'object' || !form?.parent) return true
+
+  for (const [fieldName, expected] of Object.entries(reactive)) {
+    const actual = form.getParentField(fieldName)
+    if (Array.isArray(expected)) {
+      if (!expected.includes(actual as never)) return false
+    } else if (actual !== expected) {
+      return false
+    }
+  }
+  return true
+})
+
 // The search over the form's fields (Tabs::searchable()): a field it does
 // not find hides, one it does is marked.
 const search = useFieldSearch()
@@ -93,7 +109,7 @@ const fieldProps = computed(() => {
   <!-- The wrapper names the field for the tests (`field-{name}`); it draws no
        box of its own (display: contents), so the layouts lay out the field. -->
   <div
-    v-if="isContextVisible && isReactiveVisible && searchHit !== false"
+    v-if="isContextVisible && isReactiveVisible && isParentReactiveVisible && searchHit !== false"
     class="admin-field-slot"
     :class="{ 'admin-field-slot--match': searchHit === true, 'admin-field-slot--changed': isChanged }"
     :data-changed="isChanged ? 'true' : undefined"

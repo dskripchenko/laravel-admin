@@ -1,11 +1,11 @@
 {
-  "_index-bsEjIpZf.js": {
-    "file": "assets/index-bsEjIpZf.js",
+  "_index-B-oQI49s.js": {
+    "file": "assets/index-B-oQI49s.js",
     "name": "index",
     "isDynamicEntry": true
   },
-  "_index-fALsZtvQ.js": {
-    "file": "assets/index-fALsZtvQ.js",
+  "_index-BGkBUxe6.js": {
+    "file": "assets/index-BGkBUxe6.js",
     "name": "index",
     "isDynamicEntry": true
   },
@@ -14,7 +14,7 @@
     "src": "node_modules/@dskripchenko/board/dist/style.css"
   },
   "node_modules/@dskripchenko/board/dist/vue.mjs": {
-    "file": "assets/vue-C3pjWiqF.js",
+    "file": "assets/vue-DcOHBiT0.js",
     "name": "vue",
     "src": "node_modules/@dskripchenko/board/dist/vue.mjs",
     "isDynamicEntry": true,
@@ -27,54 +27,54 @@
     "src": "node_modules/@dskripchenko/bpmn/dist/style.css"
   },
   "node_modules/@dskripchenko/bpmn/dist/vue.mjs": {
-    "file": "assets/vue-CyVh6pgM.js",
+    "file": "assets/vue-DnmUmby0.js",
     "name": "vue",
     "src": "node_modules/@dskripchenko/bpmn/dist/vue.mjs",
     "isDynamicEntry": true,
     "imports": [
-      "_index-bsEjIpZf.js",
-      "resources/ts/app.ts"
+      "resources/ts/app.ts",
+      "_index-B-oQI49s.js"
     ]
   },
   "node_modules/@dskripchenko/diagrams/dist/index.mjs": {
-    "file": "assets/index-DsaXhgpB.js",
-    "name": "index",
+    "file": "assets/dist-Srt_U3lr.js",
+    "name": "dist",
     "src": "node_modules/@dskripchenko/diagrams/dist/index.mjs",
     "isDynamicEntry": true
   },
   "node_modules/@dskripchenko/drawio/dist/index.mjs": {
-    "file": "assets/index-Dwkz28p4.js",
-    "name": "index",
+    "file": "assets/dist-CCIvcjaf.js",
+    "name": "dist",
     "src": "node_modules/@dskripchenko/drawio/dist/index.mjs",
     "isDynamicEntry": true
   },
   "node_modules/@dskripchenko/flow/dist/mermaid.mjs": {
-    "file": "assets/mermaid-CqP6TFs4.js",
+    "file": "assets/mermaid-COS_J8bJ.js",
     "name": "mermaid",
     "src": "node_modules/@dskripchenko/flow/dist/mermaid.mjs",
     "isDynamicEntry": true,
     "imports": [
-      "_index-fALsZtvQ.js",
-      "node_modules/@dskripchenko/diagrams/dist/index.mjs"
+      "node_modules/@dskripchenko/diagrams/dist/index.mjs",
+      "_index-BGkBUxe6.js"
     ]
   },
   "node_modules/@dskripchenko/flow/dist/style.css": {
-    "file": "assets/style-DpMO58Fo.css",
+    "file": "assets/style-B5b75BTs.css",
     "src": "node_modules/@dskripchenko/flow/dist/style.css"
   },
   "node_modules/@dskripchenko/flow/dist/vue.mjs": {
-    "file": "assets/vue-CVYSYRyM.js",
+    "file": "assets/vue-CKk9CnfR.js",
     "name": "vue",
     "src": "node_modules/@dskripchenko/flow/dist/vue.mjs",
     "isDynamicEntry": true,
     "imports": [
-      "_index-fALsZtvQ.js",
-      "resources/ts/app.ts"
+      "resources/ts/app.ts",
+      "_index-BGkBUxe6.js"
     ]
   },
   "node_modules/@dskripchenko/markdown-editor/dist/index.mjs": {
-    "file": "assets/index-jopIJ7Ei.js",
-    "name": "index",
+    "file": "assets/dist-0pkh6ipu.js",
+    "name": "dist",
     "src": "node_modules/@dskripchenko/markdown-editor/dist/index.mjs",
     "isDynamicEntry": true,
     "imports": [
@@ -86,11 +86,11 @@
     "src": "node_modules/@dskripchenko/markdown-editor/dist/style.css"
   },
   "node_modules/@dskripchenko/openapi/dist/style.css": {
-    "file": "assets/style-CwI8sXEM.css",
+    "file": "assets/style-BDh8PKzT.css",
     "src": "node_modules/@dskripchenko/openapi/dist/style.css"
   },
   "node_modules/@dskripchenko/openapi/dist/vue.mjs": {
-    "file": "assets/vue-ByoEaPKS.js",
+    "file": "assets/vue-CFlZSvU2.js",
     "name": "vue",
     "src": "node_modules/@dskripchenko/openapi/dist/vue.mjs",
     "isDynamicEntry": true,
@@ -99,8 +99,8 @@
     ]
   },
   "node_modules/@dskripchenko/realtime/dist/index.js": {
-    "file": "assets/index-BmdhCDbF.js",
-    "name": "index",
+    "file": "assets/dist-BmdhCDbF.js",
+    "name": "dist",
     "src": "node_modules/@dskripchenko/realtime/dist/index.js",
     "isDynamicEntry": true
   },
@@ -109,7 +109,7 @@
     "src": "node_modules/@dskripchenko/sheet/dist/style.css"
   },
   "node_modules/@dskripchenko/sheet/dist/vue.mjs": {
-    "file": "assets/vue-B9hnd6O_.js",
+    "file": "assets/vue-DjtOYZxg.js",
     "name": "vue",
     "src": "node_modules/@dskripchenko/sheet/dist/vue.mjs",
     "isDynamicEntry": true,
@@ -124,8 +124,8 @@
     "isDynamicEntry": true
   },
   "node_modules/@dskripchenko/ui/dist/hls/index.mjs": {
-    "file": "assets/index-BVtNAvpM.js",
-    "name": "index",
+    "file": "assets/hls-BVtNAvpM.js",
+    "name": "hls",
     "src": "node_modules/@dskripchenko/ui/dist/hls/index.mjs",
     "isDynamicEntry": true
   },
@@ -140,7 +140,7 @@
     "src": "node_modules/quill/dist/quill.snow.css"
   },
   "resources/ts/app.ts": {
-    "file": "assets/app-Cq6EQApo.js",
+    "file": "assets/app-aUxIOtnk.js",
     "name": "app",
     "src": "resources/ts/app.ts",
     "isEntry": true,
@@ -150,7 +150,7 @@
       "node_modules/@dskripchenko/ui/dist/ru-yHt89sMW.js",
       "node_modules/@dskripchenko/ui/dist/en-DXFA_67Y.js",
       "node_modules/@dskripchenko/diagrams/dist/index.mjs",
-      "_index-bsEjIpZf.js",
+      "_index-B-oQI49s.js",
       "node_modules/@dskripchenko/bpmn/dist/vue.mjs",
       "node_modules/@dskripchenko/drawio/dist/index.mjs",
       "node_modules/@dskripchenko/openapi/dist/vue.mjs",
@@ -159,18 +159,18 @@
       "node_modules/@dskripchenko/board/dist/vue.mjs",
       "node_modules/@dskripchenko/realtime/dist/index.js",
       "node_modules/@dskripchenko/flow/dist/vue.mjs",
-      "_index-fALsZtvQ.js",
+      "_index-BGkBUxe6.js",
       "node_modules/@dskripchenko/flow/dist/mermaid.mjs",
       "resources/ts/components/blockTree/BlockTreeLayout.vue",
       "resources/ts/components/fields/wysiwyg/quill/QuillDriver.vue",
       "resources/ts/components/fields/wysiwyg/tinymce/TinymceDriver.vue"
     ],
     "css": [
-      "assets/app-BLO9x2CZ.css"
+      "assets/app-B9CltO7C.css"
     ]
   },
   "resources/ts/components/blockTree/BlockTreeLayout.vue": {
-    "file": "assets/BlockTreeLayout-CuBlC3XY.js",
+    "file": "assets/BlockTreeLayout-DgUCMsL0.js",
     "name": "BlockTreeLayout",
     "src": "resources/ts/components/blockTree/BlockTreeLayout.vue",
     "isDynamicEntry": true,
@@ -182,7 +182,7 @@
     ]
   },
   "resources/ts/components/fields/wysiwyg/quill/QuillDriver.vue": {
-    "file": "assets/QuillDriver-Ces3VIw2.js",
+    "file": "assets/QuillDriver-BrlykDs1.js",
     "name": "QuillDriver",
     "src": "resources/ts/components/fields/wysiwyg/quill/QuillDriver.vue",
     "isDynamicEntry": true,
@@ -194,7 +194,7 @@
     ]
   },
   "resources/ts/components/fields/wysiwyg/tinymce/TinymceDriver.vue": {
-    "file": "assets/TinymceDriver-BGdC-P_Y.js",
+    "file": "assets/TinymceDriver-DtLBVhjg.js",
     "name": "TinymceDriver",
     "src": "resources/ts/components/fields/wysiwyg/tinymce/TinymceDriver.vue",
     "isDynamicEntry": true,

@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, inject, nextTick, provide, type Component, type InjectionKey } from 'vue'
 import FieldRenderer from './FieldRenderer.vue'
 import { clearRegistry, registerField } from './registry'
-import { provideFormState } from './formState'
+import { provideFormState, provideScopedFormState } from './formState'
 import { registerBuiltinComponents } from './builtin'
+
+const PARENT_KEY: InjectionKey<ReturnType<typeof provideFormState>> = Symbol('test-parent-form')
 
 const Wrapper = defineComponent({
   props: { initial: { type: Object, default: () => ({}) }, node: { type: Object, required: true } },
@@ -118,5 +120,149 @@ describe('FieldRenderer visibility by form mode', () => {
       },
     })
     expect(wrapper.find('input').exists()).toBe(true)
+  })
+})
+
+describe('FieldRenderer visibility by enclosing form context', () => {
+  it('reacts to a parent field without using a nested row field', async () => {
+    registerBuiltinComponents()
+    let parent: ReturnType<typeof provideFormState> | undefined
+    const Nested = defineComponent({
+      setup() {
+        if (!parent) throw new Error('parent form is not ready')
+        provideFormState({ is_default: true }, {}, undefined, parent)
+        return () => h(FieldRenderer, {
+          node: {
+            type: 'text',
+            name: 'is_default',
+            parentReactive: { counters: false },
+          },
+        })
+      },
+    })
+    const Host = defineComponent({
+      setup() {
+        parent = provideFormState({ counters: false })
+        return () => h(Nested)
+      },
+    })
+    const wrapper = mount(Host)
+
+    expect(wrapper.find('input').exists()).toBe(true)
+    parent!.setField('counters', true)
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('does not resolve a parent condition from the nested row itself', () => {
+    registerBuiltinComponents()
+    const Nested = defineComponent({
+      setup() {
+        provideFormState({ counters: true }, {}, undefined, inject(PARENT_KEY))
+        return () => h(FieldRenderer, {
+          node: { type: 'text', name: 'x', parentReactive: { counters: false } },
+        })
+      },
+    })
+    const Host = defineComponent({
+      setup() {
+        provide(PARENT_KEY, provideFormState({ counters: false }))
+        return () => h(Nested)
+      },
+    })
+
+    expect(mount(Host).find('input').exists()).toBe(true)
+  })
+})
+
+describe('FieldRenderer visibleWhenParent resolution', () => {
+  type Ctx = ReturnType<typeof provideFormState>
+
+  /** One form context per level, each nested in the one before; the field sits in the last. */
+  function mountChain(states: Record<string, unknown>[], node: Record<string, unknown>) {
+    registerBuiltinComponents()
+    const contexts: Ctx[] = []
+    const levels: Component[] = states.map((initial, i) =>
+      defineComponent({
+        setup() {
+          contexts[i] = provideFormState(initial, {}, undefined, contexts[i - 1])
+          return () => (i === states.length - 1 ? h(FieldRenderer, { node: node as never }) : h(levels[i + 1]))
+        },
+      }),
+    )
+    return { wrapper: mount(levels[0]), contexts }
+  }
+
+  it('reads the nearest enclosing context that holds the field', async () => {
+    const { wrapper, contexts } = mountChain(
+      [{ flag: true }, { flag: false }, {}],
+      { type: 'text', name: 'x', parentReactive: { flag: false } },
+    )
+    expect(wrapper.find('input').exists()).toBe(true)
+
+    contexts[0].setField('flag', false)
+    contexts[1].setField('flag', true)
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('goes on to an outer context when the nearer one does not hold the field', async () => {
+    const { wrapper, contexts } = mountChain(
+      [{ flag: false }, { other: 1 }, {}],
+      { type: 'text', name: 'x', parentReactive: { flag: false } },
+    )
+    expect(wrapper.find('input').exists()).toBe(true)
+
+    contexts[0].setField('flag', true)
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('needs every condition, and any of the values of a list', async () => {
+    const { wrapper, contexts } = mountChain(
+      [{ mode: 'a', on: true }, {}],
+      { type: 'text', name: 'x', parentReactive: { mode: ['a', 'b'], on: true } },
+    )
+    expect(wrapper.find('input').exists()).toBe(true)
+
+    contexts[0].setField('mode', 'b')
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(true)
+
+    contexts[0].setField('mode', 'c')
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
+
+    contexts[0].setField('mode', 'a')
+    contexts[0].setField('on', false)
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('hides a field whose parent condition names a field no context holds', () => {
+    const { wrapper } = mountChain([{ other: 1 }, {}], { type: 'text', name: 'x', parentReactive: { flag: false } })
+    expect(wrapper.find('input').exists()).toBe(false)
+  })
+
+  it('reaches the form from inside a Group scope', async () => {
+    registerBuiltinComponents()
+    let root: Ctx | undefined
+    const Scoped = defineComponent({
+      setup() {
+        provideScopedFormState(root!, 'address')
+        return () => h(FieldRenderer, { node: { type: 'text', name: 'city', parentReactive: { counters: false } } as never })
+      },
+    })
+    const wrapper = mount(defineComponent({
+      setup() {
+        root = provideFormState({ counters: false, address: { city: 'X' } })
+        return () => h(Scoped)
+      },
+    }))
+    expect(wrapper.find('input').exists()).toBe(true)
+
+    root!.setField('counters', true)
+    await nextTick()
+    expect(wrapper.find('input').exists()).toBe(false)
   })
 })

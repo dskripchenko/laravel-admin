@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`Field::visibleWhenParent()`: visibility by a field of an enclosing form.**
+  `visibleWhen()` looks only in the form the field sits in, which inside a
+  `Repeater`, `Builder` or `Group` is the item. `visibleWhenParent('counters', false)`
+  looks outward from the nearest enclosing form and the first form that holds
+  the field answers; several conditions are combined with AND and a list means
+  any-of. Nothing changes for fields that never call it.
+- **`Number::clampOnBlur(false)`.** A typed value outside `min`/`max` is kept
+  when the input loses focus, so server-side validation can answer it; the
+  steppers and the arrow keys still stay in range. On by default, so nothing
+  changes. Needs `@dskripchenko/ui` with the `clampOnBlur` prop of
+  `UidNumberInput`. `Number::precision()` is documented and reaches the input.
+
 ## 1.81.1
 
 ### Fixed

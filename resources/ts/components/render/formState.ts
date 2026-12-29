@@ -15,10 +15,12 @@ import { inject, provide, reactive, type InjectionKey } from 'vue'
 export interface FormStateContext {
   state: Record<string, unknown>
   errors: Record<string, string[]>
+  parent?: FormStateContext
   /** The form's context: FieldRenderer hides the fields with visibility[mode]=false. */
   mode?: 'create' | 'update' | 'view'
   setField: (name: string, value: unknown) => void
   getField: (name: string) => unknown
+  getParentField: (name: string) => unknown
   setError: (name: string, messages: string[] | null) => void
   setErrors: (next: Record<string, string[]>) => void
   clearErrors: () => void
@@ -41,6 +43,7 @@ export function provideFormState(
   initial: Record<string, unknown> = {},
   initialErrors: Record<string, string[]> = {},
   mode?: 'create' | 'update' | 'view',
+  parent?: FormStateContext,
 ): FormStateContext {
   const state = reactive(initial)
   const errors = reactive<Record<string, string[]>>({ ...initialErrors })
@@ -48,6 +51,7 @@ export function provideFormState(
   const ctx: FormStateContext = {
     state,
     errors,
+    parent,
     mode,
     setField(name, value) {
       ;(state as Record<string, unknown>)[name] = value
@@ -58,6 +62,14 @@ export function provideFormState(
     },
     getField(name) {
       return (state as Record<string, unknown>)[name]
+    },
+    getParentField(name) {
+      let context = parent
+      while (context) {
+        if (Object.prototype.hasOwnProperty.call(context.state, name)) return context.getField(name)
+        context = context.parent
+      }
+      return undefined
     },
     setError(name, messages) {
       if (messages === null || messages.length === 0) {
@@ -135,6 +147,7 @@ export function provideScopedFormState(parent: FormStateContext, name: string): 
       return obj()
     },
     errors,
+    parent,
     mode: parent.mode,
     setField(key, value) {
       parent.setField(name, { ...obj(), [key]: value })
@@ -142,6 +155,14 @@ export function provideScopedFormState(parent: FormStateContext, name: string): 
     },
     getField(key) {
       return obj()[key]
+    },
+    getParentField(key) {
+      let context: FormStateContext | undefined = parent
+      while (context) {
+        if (Object.prototype.hasOwnProperty.call(context.state, key)) return context.getField(key)
+        context = context.parent
+      }
+      return undefined
     },
     setError(key, messages) {
       parent.setError(prefix + key, messages)

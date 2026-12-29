@@ -18,6 +18,7 @@ All fields extend `Dskripchenko\LaravelAdmin\Field\Field`. They share:
 ->onCreate(false)      // hide on the create form; also onUpdate(), onView()
 ->visibleWhen('driver', 's3')          // show only while another field holds a value
 ->visibleWhen('driver', ['s3', 'minio']) // ...or any of several values
+->visibleWhenParent('counters', false)   // condition from an enclosing context
 ->span(6)              // width in the 12-column grid of a Rows layout
 ->canSee(fn () => Gate::allows('manage-billing')) // server-side visibility
 ->readonly()
@@ -60,7 +61,22 @@ Textarea::make('description')->rows(6),
 ```php
 Number::make('price')->min(0)->max(99999)->step(0.01),
 Number::make('quantity')->integer(),
+Number::make('quantity')->min(0)->clampOnBlur(false), // keep a negative input for server validation
+Number::make('price')->step(0.1)->precision(1),
 ```
+
+`visibleWhen()` resolves fields only in the current context. Use
+`visibleWhenParent()` inside `Repeater`, `Builder`, or `Group` when visibility
+depends on an enclosing form field. The field is looked up outward from the
+nearest enclosing form, and the first form that holds it answers (an inner field
+of the same name shadows an outer one). Several conditions are combined with
+AND, a list means any-of, and a field no enclosing form holds hides this one.
+Hidden values are never cleared.
+
+On blur `Number` pulls a typed value into `min` and `max` by default. With
+`clampOnBlur(false)` the typed number is kept, so server-side validation can
+answer it, while the increment and decrement buttons and the arrow keys still
+honour `min` and `max`. `precision(n)` rounds to `n` decimals.
 
 ### Slug
 

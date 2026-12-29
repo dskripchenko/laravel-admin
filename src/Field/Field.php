@@ -156,6 +156,30 @@ abstract class Field implements Renderable
         return $this;
     }
 
+    /**
+     * Makes the field visible only while a field of an enclosing form holds the
+     * given value. This is useful for fields nested in Repeater, Builder or
+     * Group, where visibleWhen() deliberately remains local to the item.
+     *
+     * The field is looked up from the nearest enclosing context outward, and
+     * the first context that holds it answers (an inner field of the same name
+     * shadows an outer one). Several calls are combined with AND; the value is
+     * compared like visibleWhen()'s: strictly, or any-of for a list. A field
+     * no enclosing context holds hides this one.
+     *
+     * Usage:
+     *   Input::make('label')->visibleWhenParent('counters', false)
+     */
+    public function visibleWhenParent(string $field, mixed $expected): static
+    {
+        /** @var array<string, mixed> $reactive */
+        $reactive = $this->attributes['parentReactive'] ?? [];
+        $reactive[$field] = $expected;
+        $this->attributes['parentReactive'] = $reactive;
+
+        return $this;
+    }
+
     /** Sets the field's value — the form's initial state. */
     public function default(mixed $value): static
     {
@@ -319,6 +343,7 @@ abstract class Field implements Renderable
                 'view' => $this->onView ?? true,
             ],
             'reactive' => $this->attributes['reactive'] ?? null,
+            'parentReactive' => $this->attributes['parentReactive'] ?? null,
             'defaultValue' => $this->defaultValue,
             'attributes' => Localize::attributes($this->attributes),
         ];
