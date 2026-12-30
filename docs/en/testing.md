@@ -316,6 +316,8 @@ it is, not in kebab-case: `action-send_invoice`.
 | `screen-{slug}` | The screen page |
 | `screen-commands` | The command bar; a button — `action-{name}` by the action's name |
 | `screen-message`, `screen-error` | The screen's message and error |
+| `settings-{slug}` | The page of a settings group (`SettingsResource`), 1.84; its fields are `field-{name}`, the buttons `form-save`, `form-savebar-save`, `form-savebar-cancel` as in a resource form |
+| `settings-readonly`, `settings-load-error`, `settings-not-found` | A group the person may read but not change, a failed read, an unknown group (1.84) |
 | `action-{name}` | An action's button anywhere: the command bar, the selection bar, a menu item, an overlay's footer button |
 | `action-confirm-ok`, `action-confirm-cancel`, `action-confirm-message` | An action's confirmation |
 | `action-modal`, `action-form`, `action-modal-submit`, `action-modal-cancel` | An action's form dialog |
