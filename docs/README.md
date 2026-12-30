@@ -23,7 +23,7 @@ not a plan:
 | --- | :-: | :-: | :-: | :-: |
 | getting-started, integration, architecture, demo-mode, glossary | ✅ | ✅ | ✅ | ✅ |
 | concepts: actions, i18n, menu, permissions, resources, screens, tenancy, widgets | ✅ | ✅ | ✅ | ✅ |
-| api-reference, fields, layouts, testing, migration, frontend-extension, frontend-plugins | ✅ | ✅ | ✅ | ✅ |
+| api-reference, fields, layouts, testing, migration, frontend-extension, frontend-plugins, plugin-api | ✅ | ✅ | ✅ | ✅ |
 | `api/` — endpoint reference (17 pages) | — | — | ✅ | — |
 | `recipes/` — how-to guides (9 pages) | — | — | ✅ | — |
 | `sister-packs/` — specifications of the optional packages | — | — | ✅ | — |

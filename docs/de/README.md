@@ -96,6 +96,7 @@ Vue-Komponenten.
 - [API-Referenz](api-reference.md)
 - [Frontend-Erweiterung](frontend-extension.md)
 - [Frontend-Plugins](frontend-plugins.md)
+- [Plugin-API](plugin-api.md)
 - [Testen](testing.md)
 - [Migrationsleitfaden](migration-guide.md)
 - [Demo-Modus](demo-mode.md)

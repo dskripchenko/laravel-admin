@@ -80,7 +80,7 @@ sequenceDiagram
 | `Audit` | `AuditLog` + `Loggable` trait. | `src/Audit/*` |
 | `Settings` | Singleton config screens. | `src/Settings/*` |
 | `Tenancy` | Resolver/Context contracts. | `src/Tenancy/*` |
-| `Plugin` | `AdminPlugin` interface, `PluginRegistry`. | `src/Plugin/*` |
+| `Plugin` | `AdminPlugin` interface, `PluginRegistry`, `ProvidesFrontend`, `ProvidesApi`. | `src/Plugin/*` |
 | `Theme/I18n` | ThemeManager, LocaleResolver. | `src/Theme/*`, `src/I18n/*` |
 | `Http/AdminApi` | Maps everything above into `getMethods()` for laravel-api. | `src/Http/AdminApi.php` |
 
