@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { adminEvents, clearAdminEvents } from '../plugins/events'
 import { ImportFlowError, importedCount, runImport, type ImportClient, type ImportProcess } from './importFlow'
 
 function processOf(status: ImportProcess['status'], extra: Partial<ImportProcess> = {}): ImportProcess {
@@ -92,5 +93,60 @@ describe('importFlow', () => {
 
     expect(error).toBeInstanceOf(ImportFlowError)
     expect((error as ImportFlowError).process?.status).toBe('running')
+  })
+})
+
+describe('import:progress', () => {
+  afterEach(() => clearAdminEvents())
+
+  function listen(): Array<{ state: string }> {
+    const seen: Array<{ state: string }> = []
+    adminEvents.on('import:progress', (p) => seen.push(p))
+    return seen
+  }
+
+  it('says running, then done, with nothing but the state', async () => {
+    const seen = listen()
+    const { client } = fakeClient([processOf('running'), processOf('completed', { created_count: 2, error_count: 1 })])
+
+    await runImport(client, 'users', file, noWait)
+
+    expect(seen).toEqual([{ state: 'running' }, { state: 'done' }])
+  })
+
+  it('says running, then done when the process is finished at once', async () => {
+    const seen = listen()
+    const { client } = fakeClient([], processOf('completed'))
+
+    await runImport(client, 'users', file, noWait)
+
+    expect(seen).toEqual([{ state: 'running' }, { state: 'done' }])
+  })
+
+  it('says failed for a failed process, and still rejects', async () => {
+    const seen = listen()
+    const { client } = fakeClient([processOf('failed', { errors: [{ row: 0, error: 'Unreadable file' }] })])
+
+    await expect(runImport(client, 'users', file, noWait)).rejects.toBeInstanceOf(ImportFlowError)
+
+    expect(seen).toEqual([{ state: 'running' }, { state: 'failed' }])
+  })
+
+  it('says failed when the import does not finish in time', async () => {
+    const seen = listen()
+    const { client } = fakeClient([processOf('running')])
+
+    await expect(runImport(client, 'users', file, { ...noWait, timeoutMs: 0 })).rejects.toBeInstanceOf(ImportFlowError)
+
+    expect(seen).toEqual([{ state: 'running' }, { state: 'failed' }])
+  })
+
+  it('says failed when a request fails before the import starts', async () => {
+    const seen = listen()
+    const client = { get: vi.fn(), post: vi.fn().mockRejectedValue(new Error('network')) } as unknown as ImportClient
+
+    await expect(runImport(client, 'users', file, noWait)).rejects.toThrow('network')
+
+    expect(seen).toEqual([{ state: 'running' }, { state: 'failed' }])
   })
 })

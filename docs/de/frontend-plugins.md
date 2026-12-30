@@ -201,11 +201,23 @@ alle, etwa für einen Logger.
 | `theme:change` | `{ theme }` | Das Theme wechselt. |
 | `locale:change` | `{ locale }` | Die Locale wechselt. |
 | `config:change` | keine | `ctx.config` wurde nach einer Anmeldung erneut gelesen. |
+| `notifications:change` | `{ unread, added, level }` | Die Zahl der ungelesenen Meldungen an der Glocke wurde erneut gelesen und hat sich geändert. `added` ist der Zuwachs seit der letzten Zahl (0, wenn sie gefallen ist), `level` die schwerste Stufe (`info`, `success`, `warning`, `error`) unter den neuen Meldungen, `null`, wenn keine neue dazukam. Die Zahl, mit der die Seite ankommt, ist kein Event. |
+| `status:change` | `{ key, status }` | Eine Anzeige der oberen Leiste hat ihren Status gewechselt (`ok`, `warning`, `error`, `unknown`). `key` ist die Kennung, die ihr Paket ihr gegeben hat. Der erste Status, der nicht `ok` ist, ist ebenfalls ein Event. |
+| `import:progress` | `{ state }` | Der eigene Import einer Datei durch das Panel: `running` zu Beginn, danach `done` oder `failed`. |
 
 Die Download-Events betreffen eine Datei, die das Panel beim Server anfordert.
 Eine Datei, die der Browser über einen Link holt (eine Aktion mit `download`),
 und ein auf der Seite gebauter Schnappschuss (der JSON-Export des Dashboards)
 werden nicht gemeldet. Die Events tragen nie Dateinamen, URL oder Größe.
+
+Die Signal-Events tragen nur Zahlen und Stufen. `notifications:change` trägt nie
+Titel, Text oder Adresse einer Meldung, `status:change` nie Beschriftung, Details
+oder Adresse einer Anzeige: Sie bleiben beim Panel. Die Glocke wird bei sichtbarem
+Tab alle `admin.navigation.poll_interval` Sekunden abgefragt (standardmäßig 60,
+0 schaltet die Abfrage ab); `notifications:change` folgt daher dem, was eintrifft,
+während eine Person arbeitet. `import:progress` betrifft den eigenen Import des
+Panels: Ein Host, der `@import` abfängt und einen eigenen Assistenten führt,
+sendet diese Events nicht.
 
 Der Bus ist mit Absicht schmal:
 

@@ -2,14 +2,15 @@
  * The notifications store: the list, the unread count, and the read and delete
  * actions.
  *
- * The bell badge is polled by the UI, through a setInterval calling
- * loadUnread(); the store does no polling of its own, so as not to multiply
- * intervals across the tabs.
+ * The bell badge is kept fresh by startPolling(), which the app starts once a
+ * person is signed in. Every change of the unread count goes through
+ * setUnread(), which tells the frontend plugins (`notifications:change`).
  */
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getAdminClient } from './registry'
+import { emitAdminEvent, type NotificationLevel } from '../plugins/events'
 import type { AdminBootstrap } from '../types/bootstrap'
 
 export interface NotificationItem {
@@ -21,6 +22,28 @@ export interface NotificationItem {
 }
 
 export type NotificationFilter = 'all' | 'unread' | 'read'
+
+const LEVEL_RANK: Record<NotificationLevel, number> = { info: 0, success: 1, warning: 2, error: 3 }
+
+/** The level AdminNotification stores; `danger` is what the drawer also accepts for `error`. */
+function levelOf(item: NotificationItem): NotificationLevel {
+  switch (item.data?.level) {
+    case 'success': return 'success'
+    case 'warning': return 'warning'
+    case 'error':
+    case 'danger': return 'error'
+    default: return 'info'
+  }
+}
+
+function mostSevere(items: NotificationItem[]): NotificationLevel | null {
+  let found: NotificationLevel | null = null
+  for (const item of items) {
+    const level = levelOf(item)
+    if (found === null || LEVEL_RANK[level] > LEVEL_RANK[found]) found = level
+  }
+  return found
+}
 
 export const useNotificationsStore = defineStore('admin-notifications', () => {
   const items = ref<NotificationItem[]>([])
@@ -36,6 +59,29 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
 
   const hasUnread = computed(() => unreadCount.value > 0)
 
+  /** False until the first count is known: that one is the starting point, not news. */
+  let counted = false
+
+  /**
+   * The one way the count changes. `newest` are the latest notifications the
+   * server sent, newest first; the first `added` of them are the new ones.
+   */
+  function setUnread(next: number, newest: NotificationItem[] | null = null): void {
+    const previous = unreadCount.value
+    unreadCount.value = next
+    if (!counted) {
+      counted = true
+      return
+    }
+    if (next === previous) return
+    const added = Math.max(0, next - previous)
+    emitAdminEvent('notifications:change', {
+      unread: next,
+      added,
+      level: added > 0 && newest !== null ? mostSevere(newest.slice(0, added)) : null,
+    })
+  }
+
   function openDrawer(): void {
     isOpen.value = true
   }
@@ -48,6 +94,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
 
   function hydrate(bootstrap: AdminBootstrap): void {
     unreadCount.value = bootstrap.unread_notifications_count
+    counted = true
   }
 
   async function load(filter: NotificationFilter = 'all', page = 1): Promise<void> {
@@ -59,7 +106,9 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
         meta: { page: number; per_page: number; total: number; last_page: number; unread_count: number }
       }>(`/notifications/list?type=${filter}&page=${page}`)
       items.value = result.data
-      unreadCount.value = result.meta.unread_count
+      // Only the first page of "all" or "unread" is the newest notifications.
+      const newest = page === 1 && filter !== 'read' ? result.data : null
+      setUnread(result.meta.unread_count, newest)
       meta.value = {
         page: result.meta.page,
         per_page: result.meta.per_page,
@@ -82,7 +131,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
       '/notifications/unread',
       { background: true },
     )
-    unreadCount.value = result.count
+    setUnread(result.count, result.data)
     // The items are not replaced while another filter is open.
     if (lastFilter.value === 'unread') {
       items.value = result.data
@@ -96,7 +145,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
     const item = items.value.find((n) => n.id === id)
     if (item && item.read_at === null) {
       item.read_at = new Date().toISOString()
-      unreadCount.value = Math.max(0, unreadCount.value - 1)
+      setUnread(Math.max(0, unreadCount.value - 1))
     }
   }
 
@@ -107,7 +156,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
     for (const item of items.value) {
       if (item.read_at === null) item.read_at = now
     }
-    unreadCount.value = 0
+    setUnread(0)
   }
 
   async function destroy(id: string): Promise<void> {
@@ -118,9 +167,63 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
       const wasUnread = items.value[index].read_at === null
       items.value.splice(index, 1)
       if (wasUnread) {
-        unreadCount.value = Math.max(0, unreadCount.value - 1)
+        setUnread(Math.max(0, unreadCount.value - 1))
       }
     }
+  }
+
+  let pollTimer: ReturnType<typeof setInterval> | null = null
+  let onVisible: (() => void) | null = null
+  let polling = false
+
+  async function poll(): Promise<void> {
+    // A slow answer must not stack the next request on top of it.
+    if (polling) return
+    polling = true
+    try {
+      await loadUnread()
+    } catch {
+      // A missed poll is not worth a message: the next one comes soon.
+    } finally {
+      polling = false
+    }
+  }
+
+  /**
+   * Reads the count again as a new starting point, with no event. A login is an
+   * XHR with no reload, so the count the page arrived with is the guest's, and
+   * the first real one must not look like a burst of new notifications.
+   */
+  async function resync(): Promise<void> {
+    counted = false
+    await poll()
+  }
+
+  /**
+   * Re-reads the unread count every `seconds` while the tab is visible, and once
+   * when it becomes visible again. 0 (or less) polls nothing. Idempotent;
+   * stopPolling() undoes it. The first read waits for one period: the page
+   * arrived with a count.
+   */
+  function startPolling(seconds: number): void {
+    stopPolling()
+    if (!(seconds > 0)) return
+    pollTimer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') void poll()
+    }, seconds * 1000)
+    if (typeof document !== 'undefined') {
+      onVisible = () => {
+        if (document.visibilityState === 'visible') void poll()
+      }
+      document.addEventListener('visibilitychange', onVisible)
+    }
+  }
+
+  function stopPolling(): void {
+    if (pollTimer !== null) clearInterval(pollTimer)
+    pollTimer = null
+    if (onVisible !== null && typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
+    onVisible = null
   }
 
   return {
@@ -137,6 +240,9 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
     markAsRead,
     markAllAsRead,
     destroy,
+    startPolling,
+    stopPolling,
+    resync,
     openDrawer,
     closeDrawer,
     toggleDrawer,
