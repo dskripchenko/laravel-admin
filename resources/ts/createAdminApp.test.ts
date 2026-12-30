@@ -1,5 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import MockAdapter from 'axios-mock-adapter'
 import { createAdminApp } from './createAdminApp'
+import { useAuthStore } from './stores/auth'
+import { useNotificationsStore } from './stores/notifications'
+import { adminEvents } from './plugins/events'
 import type { AdminBootstrap } from './types/bootstrap'
 
 const baseBootstrap: AdminBootstrap = {
@@ -86,5 +90,85 @@ describe('createAdminApp', () => {
       .map((r) => r.name)
       .filter((n) => typeof n === 'string' && n.startsWith('admin.resource.'))
     expect(dynamicRouteNames).toHaveLength(0)
+  })
+})
+
+describe('createAdminApp: the bell poll', () => {
+  afterEach(() => {
+    useNotificationsStore().stopPolling()
+    vi.useRealTimers()
+  })
+
+  function start(bootstrap: AdminBootstrap): MockAdapter {
+    const { client } = createAdminApp(bootstrap, { skipManifestLoad: true })
+    const mock = new MockAdapter(client.raw)
+    mock.onGet('/notifications/unread').reply(200, { success: true, payload: { count: 1, data: [] } })
+    return mock
+  }
+
+  const withPeriod = (pollInterval: number): AdminBootstrap => ({
+    ...baseBootstrap,
+    config: {
+      ...baseBootstrap.config,
+      navigation: { pollInterval, groupsExpanded: false, sumBadges: false, favoritesLimit: 7, breadcrumbs: 'full' },
+    },
+  })
+
+  const asked = (mock: MockAdapter) => mock.history.get.filter((r) => r.url === '/notifications/unread').length
+
+  it('polls the unread count at the menu period while somebody is signed in, and stops at the logout', async () => {
+    vi.useFakeTimers()
+    const mock = start(withPeriod(30))
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(asked(mock)).toBe(1)
+
+    useAuthStore().user = null
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(asked(mock)).toBe(1)
+  })
+
+  it('does not poll before the login, and starts once a person is there', async () => {
+    vi.useFakeTimers()
+    const mock = start({ ...baseBootstrap, user: null })
+
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(asked(mock)).toBe(0)
+
+    useAuthStore().user = baseBootstrap.user
+    await vi.advanceTimersByTimeAsync(60_000)
+    // The read at the login, and the first poll a minute after it.
+    expect(asked(mock)).toBe(2)
+  })
+
+  it('reads the count once at a login with no reload, and that read is no event', async () => {
+    vi.useFakeTimers()
+    const mock = start({ ...baseBootstrap, user: null })
+    mock.reset()
+    mock.onGet('/notifications/unread').replyOnce(200, { success: true, payload: { count: 3, data: [] } })
+    mock.onGet('/notifications/unread').reply(200, { success: true, payload: { count: 4, data: [] } })
+    const seen: unknown[] = []
+    const off = adminEvents.on('notifications:change', (p) => seen.push(p))
+
+    useAuthStore().user = baseBootstrap.user
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(asked(mock)).toBe(1)
+    expect(useNotificationsStore().unreadCount).toBe(3)
+    expect(seen).toEqual([])
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    // The mock sends no notifications, so there is no level to name.
+    expect(seen).toEqual([{ unread: 4, added: 1, level: null }])
+    off()
+  })
+
+  it('does not poll when the period is 0', async () => {
+    vi.useFakeTimers()
+    const mock = start(withPeriod(0))
+
+    await vi.advanceTimersByTimeAsync(600_000)
+
+    expect(asked(mock)).toBe(0)
   })
 })

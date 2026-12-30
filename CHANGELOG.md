@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The bell's unread count is polled.** The store's comment said the UI polled
+  it, but nothing did: the badge changed on a page load, when the drawer opened
+  and when a notification was read, so a notification that arrived while a person
+  worked stayed unseen until a reload. The panel now reads
+  `GET /notifications/unread` every `admin.navigation.poll_interval` seconds
+  (60 by default, 0 turns it off) while somebody is signed in and the tab is
+  visible, and once when the tab becomes visible again. The request is a
+  background one. It stops at the logout.
+- **Three events for frontend plugins.** `notifications:change`
+  `{ unread, added, level }` when the bell's count changes (the count the page
+  arrives with is not an event; `level` is the most severe among the added
+  notifications), `status:change` `{ key, status }` when an indicator of the top
+  bar changes its status (an indicator not seen before counts as `ok`), and
+  `import:progress` `{ state }` (`running`, then `done` or `failed`) for the
+  panel's own import of a file. None of them carries a title, a text, a label or
+  an address; `key` is the identifier the indicator's package gave it. Documented
+  in `docs/*/frontend-plugins.md`.
 - **Plugin API: `ProvidesApi`.** An `AdminPlugin` that also implements
   `ProvidesApi` adds controllers to its panel's API, in the format of
   `AdminApi::getMethods()`: `apiControllers()` returns

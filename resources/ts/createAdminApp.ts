@@ -210,6 +210,26 @@ export function createAdminApp(
   useNotificationsStore().hydrate(bootstrap)
   useI18nStore().hydrate(bootstrap)
 
+  // The bell's badge follows the session: it is polled while somebody is signed
+  // in (the period is the menu counters', admin.navigation.poll_interval) and
+  // left alone before the login and after the logout, when a request could only
+  // answer 401.
+  const sessionAuth = useAuthStore()
+  const bellNotifications = useNotificationsStore()
+  watch(
+    () => sessionAuth.isAuthenticated,
+    (signedIn, wasSignedIn) => {
+      if (!signedIn) {
+        bellNotifications.stopPolling()
+        return
+      }
+      // A login with no reload: the bootstrap's count was the guest's.
+      if (wasSignedIn === false) void bellNotifications.resync()
+      bellNotifications.startPolling(useUserNavStore().config.pollInterval)
+    },
+    { immediate: true },
+  )
+
   // 4. Builtin field/layout/widget/infolist registries
   registerBuiltinComponents()
   registerBuiltinWidgets()

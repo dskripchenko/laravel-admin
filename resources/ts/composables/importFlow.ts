@@ -13,6 +13,8 @@
  * to correct it intercepts @import and opens a wizard of its own.
  */
 
+import { emitAdminEvent } from '../plugins/events'
+
 export type ImportProcessStatus = 'pending' | 'running' | 'completed' | 'failed'
 
 /** ImportController::serialize() — the payload's `process`. */
@@ -82,13 +84,31 @@ export function importedCount(process: ImportProcess): number {
 /**
  * Runs the four steps and resolves with the finished process — `completed`,
  * possibly with row errors in error_count. A `failed` process, or one still
- * running when timeoutMs is up, rejects with ImportFlowError.
+ * running when timeoutMs is up, rejects with ImportFlowError. The frontend
+ * plugins hear `import:progress`: `running` first, then `done` or `failed`.
  */
 export async function runImport(
   client: ImportClient,
   resource: string,
   file: File,
   options: ImportFlowOptions = {},
+): Promise<ImportProcess> {
+  emitAdminEvent('import:progress', { state: 'running' })
+  try {
+    const process = await runSteps(client, resource, file, options)
+    emitAdminEvent('import:progress', { state: 'done' })
+    return process
+  } catch (error) {
+    emitAdminEvent('import:progress', { state: 'failed' })
+    throw error
+  }
+}
+
+async function runSteps(
+  client: ImportClient,
+  resource: string,
+  file: File,
+  options: ImportFlowOptions,
 ): Promise<ImportProcess> {
   const intervalMs = options.intervalMs ?? 800
   const timeoutMs = options.timeoutMs ?? 90_000

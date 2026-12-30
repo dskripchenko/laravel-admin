@@ -23,7 +23,7 @@ migration `admin_navigation_states` — `php artisan migrate`.
 ```php
 // config/admin.php
 'navigation' => [
-    'poll_interval' => 60,       // seconds between the polls of the menu counters; 0 — off
+    'poll_interval' => 60,       // seconds between the polls of the menu counters and of the bell's unread count; 0 — off
     'groups_expanded' => false,  // menu groups start unfolded
     'sum_badges' => false,       // a folded group shows the sum of its counters
     'favorites_limit' => 7,
@@ -54,6 +54,11 @@ The panel polls the counters alone — `GET system/menuCounters` returns
 `{badges: {node key: {badge, tone}}}` for the closure badges — every
 `poll_interval` seconds and when the browser tab becomes visible again.
 Caching an expensive count is the closure's business (`Cache::remember`).
+
+The bell's unread count (`GET notifications/unread`) is read on the same schedule
+while the tab is visible, and once more when it becomes visible again;
+`poll_interval` 0 stops that poll too. It keeps the badge current and lets
+frontend plugins hear of new notifications (`notifications:change`).
 
 **Sums.** `->sumBadges()` on a group or an area (or `navigation.sum_badges`
 for all) — a folded group shows the sum of its descendants' numeric badges,

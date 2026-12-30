@@ -167,8 +167,13 @@ public function boot(): void
 | `theme:change` | `{ theme }` | 主题切换。 |
 | `locale:change` | `{ locale }` | 语言环境切换。 |
 | `config:change` | 无 | 登录之后 `ctx.config` 被重新读取。 |
+| `notifications:change` | `{ unread, added, level }` | 铃铛的未读数被重新读取且发生了变化。`added` 是相对上次计数的增量（数目减少时为 0），`level` 是新增通知中最严重的级别（`info`、`success`、`warning`、`error`），没有新增时为 `null`。页面打开时带来的数目不算事件。 |
+| `status:change` | `{ key, status }` | 顶栏的某个指示器改变了状态（`ok`、`warning`、`error`、`unknown`）。`key` 是其所属包给它起的标识。第一个不是 `ok` 的状态同样是事件。 |
+| `import:progress` | `{ state }` | 面板自己对文件的导入：开始时为 `running`，随后为 `done` 或 `failed`。 |
 
 下载事件针对面板向服务器请求的文件。浏览器通过链接获取的文件（带 `download` 的操作）以及在页面中生成的快照（仪表盘的 JSON 导出）不会上报。事件中永远不含文件名、URL 或大小。
+
+信号类事件只带数字和级别。`notifications:change` 从不带通知的标题、正文或地址，`status:change` 从不带指示器的标签、详情或地址，这些都留在面板里。标签页可见时，铃铛每隔 `admin.navigation.poll_interval` 秒被轮询一次（默认 60，设为 0 则关闭），因此 `notifications:change` 能跟上人们工作时到达的通知。`import:progress` 只针对面板自己的导入：宿主若拦截 `@import` 并运行自己的向导，则不会发出这些事件。
 
 这条总线是有意做得很窄的：
 
