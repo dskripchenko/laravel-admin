@@ -172,7 +172,7 @@ public function boot(): void
 | `navigation:start` | нет | Начинается навигация. |
 | `navigation:end` | нет | Навигация заканчивается. |
 | `page:enter` | `{ kind }` | Показана страница этого вида (значения `ctx.page`). |
-| `request:start` | `{ id, background }` | Начинается запрос к API панели. `background` отмечает собственный опрос панели. |
+| `request:start` | `{ id, background }` | Начинается запрос к API панели. `background` отмечает собственный опрос панели: индикаторы состояния, автообновление дашборда, счётчик непрочитанных у колокольчика, счётчики меню и чтение bootstrap. |
 | `request:end` | `{ id, ms, ok, error? }` | Запрос закончился. `error`: `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` или `server`. |
 | `toast` | `{ level }` | Появляется тост: `success`, `error`, `warning` или `info`. |
 | `download:start` | нет | Панель начинает запрашивать у сервера файл, чтобы сохранить его (экспорт списка ресурса). |

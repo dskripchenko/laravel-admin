@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
+import MockAdapter from 'axios-mock-adapter'
 import DashboardPage from './DashboardPage.vue'
 import { useManifestStore } from '../../stores/manifest'
+import { setAdminClient, clearAdminClient } from '../../stores/registry'
+import { createAdminClient } from '../../api/client'
+import { adminEvents, clearAdminEvents } from '../../plugins/events'
 import { clearWidgetRegistry } from './registry'
 import { registerBuiltinWidgets } from './builtin'
 
@@ -150,5 +154,65 @@ describe('edit-mode draft seeding (первый save без persisted layout)', 
     store.seedDraft([{ slug: 'other', size: 12 }])
     expect(store.draft.length).toBe(1)
     expect(store.draft[0].slug).toBe('stat-clients')
+  })
+})
+
+// The auto-refresh is the panel's own request, a change of the comparison by
+// the person is not: a listener of request:start (the mascot, for one) must be
+// able to tell them apart.
+describe('DashboardPage: which requests are background', () => {
+  let mock: MockAdapter
+  const flags: boolean[] = []
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    flags.length = 0
+    setActivePinia(createPinia())
+    clearWidgetRegistry()
+    registerBuiltinWidgets()
+    const client = createAdminClient({ baseURL: 'http://api.test' })
+    setAdminClient(client)
+    mock = new MockAdapter(client.raw)
+    mock.onGet(/\/dashboard\/widgets/).reply(200, { success: true, payload: { widgets: [], period: '30d' } })
+    adminEvents.on('request:start', (p) => flags.push(p.background))
+  })
+
+  afterEach(() => {
+    mock.reset()
+    clearAdminClient()
+    clearAdminEvents()
+    vi.useRealTimers()
+  })
+
+  it('marks the timer as background and the choice of the person as not', async () => {
+    useManifestStore().manifest = {
+      version: 'v1',
+      locale: 'ru',
+      resources: [],
+      screens: [],
+      settings: [],
+      dashboards: [
+        {
+          slug: 'main',
+          label: 'Главный',
+          periods: ['7d', '30d'],
+          comparable: true,
+          widgets: [{ type: 'stat', title: 'Total', value: 1, refresh: 30 }],
+        },
+      ] as never,
+      plugins: [],
+      permissions: [],
+    }
+    const w = mount(DashboardPage, { props: { slug: 'main' } })
+    await vi.advanceTimersByTimeAsync(0)
+    flags.length = 0
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(flags).toEqual([true])
+
+    await w.find('[data-testid="dash-compare"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(flags).toEqual([true, false])
+    w.unmount()
   })
 })

@@ -6,6 +6,7 @@ import StatusIndicators from './StatusIndicators.vue'
 import { setAdminClient, clearAdminClient } from '../../../stores/registry'
 import { createAdminClient } from '../../../api/client'
 import { useAuthStore } from '../../../stores/auth'
+import { adminEvents, clearAdminEvents } from '../../../plugins/events'
 
 const global = { stubs: { RouterLink: RouterLinkStub } }
 
@@ -99,6 +100,22 @@ describe('StatusIndicators', () => {
     wrapper.unmount()
     await vi.advanceTimersByTimeAsync(120_000)
     expect(mock.history.get.length).toBe(2)
+  })
+
+  // The status poll is the panel's own request: a listener of request:start (the
+  // mascot, for one) must not take a slow answer for a person who waits.
+  it('marks its requests as background, the first one and the repeats', async () => {
+    vi.useFakeTimers()
+    const flags: boolean[] = []
+    adminEvents.on('request:start', (p) => flags.push(p.background))
+    reply([{ key: 'admin.health', status: 'warning', label: 'Проверки' }])
+    const wrapper = mount(StatusIndicators, { global })
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(flags).toEqual([true, true])
+    wrapper.unmount()
+    clearAdminEvents()
   })
 
   // The defect this guards: the header asked on every mount, and a session that

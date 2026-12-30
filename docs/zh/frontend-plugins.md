@@ -149,7 +149,7 @@ public function boot(): void
 | `navigation:start` | 无 | 导航开始。 |
 | `navigation:end` | 无 | 导航结束。 |
 | `page:enter` | `{ kind }` | 显示该类型的页面（即 `ctx.page` 的取值）。 |
-| `request:start` | `{ id, background }` | 向面板 API 的请求开始。`background` 标记面板自己的轮询。 |
+| `request:start` | `{ id, background }` | 向面板 API 的请求开始。`background` 标记面板自己的轮询：状态指示器、仪表盘的自动刷新、铃铛的未读数、菜单计数器以及对 bootstrap 的读取。 |
 | `request:end` | `{ id, ms, ok, error? }` | 请求结束。`error` 为 `network`、`unauthenticated`、`forbidden`、`notFound`、`validation` 或 `server`。 |
 | `toast` | `{ level }` | 出现一条提示：`success`、`error`、`warning` 或 `info`。 |
 | `download:start` | 无 | 面板开始从服务器获取一个文件并保存（资源列表的导出）。 |

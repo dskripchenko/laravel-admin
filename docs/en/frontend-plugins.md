@@ -169,7 +169,7 @@ of them, for a logger.
 | `navigation:start` | none | A navigation begins. |
 | `navigation:end` | none | A navigation ends. |
 | `page:enter` | `{ kind }` | A page of that kind is shown (the values of `ctx.page`). |
-| `request:start` | `{ id, background }` | A request to the panel's API starts. `background` marks the panel's own polling. |
+| `request:start` | `{ id, background }` | A request to the panel's API starts. `background` marks the panel's own polling: the status indicators, the auto-refresh of the dashboard, the unread count of the bell, the menu counters and the bootstrap read. |
 | `request:end` | `{ id, ms, ok, error? }` | It ends. `error` is `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` or `server`. |
 | `toast` | `{ level }` | A toast appears: `success`, `error`, `warning` or `info`. |
 | `download:start` | none | The panel starts fetching a file from the server to save it (the export of a resource list). |
