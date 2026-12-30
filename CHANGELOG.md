@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.84.1
+
+### Fixed
+
+- **The status poll and the dashboard auto-refresh are background requests.**
+  `GET /system/status` (once a minute) and `GET /dashboard/widgets` on the timer
+  of a widget's `refresh()` went out without the `background` flag, so
+  `request:start` reported them as work a person waits for. A frontend plugin
+  that shows "busy" while a request runs lit up on every slow poll. Both polls
+  now carry `background: true`. Changing the period or the comparison on the
+  dashboard stays an ordinary request. The prebuilt bundle in `public/` is
+  rebuilt.
+
 ## 1.84.0
 
 ### Fixed
