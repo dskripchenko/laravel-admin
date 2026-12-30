@@ -89,6 +89,7 @@ const KEY_TEST_IDS: Array<[string, string]> = [
   ['resource/ResourceFormPage.vue', 'form-save'],
   ['resource/ResourceFormPage.vue', 'form-delete'],
   ['resource/ResourceFormPage.vue', 'form-cancel'],
+  ['resource/ResourceFormPage.vue', 'form-savebar'],
   ['resource/ResourceFormPage.vue', 'form-savebar-save'],
   ['render/FieldRenderer.vue', "testIdOf('field'"],
   ['resource/ResourceViewPage.vue', "testIdOf('resource-view'"],
@@ -98,7 +99,15 @@ const KEY_TEST_IDS: Array<[string, string]> = [
   ['resource/ResourceRecordDrawer.vue', 'record-drawer'],
   ['resource/ResourceRecordDrawer.vue', 'record-drawer-save'],
   // Screens, actions, overlays, tabs.
+  // A settings group's page.
+  ['SettingsPage.vue', "testIdOf('settings'"],
+  ['SettingsPage.vue', 'form-save'],
+  ['SettingsPage.vue', 'form-savebar'],
+  ['SettingsPage.vue', 'form-savebar-save'],
+  ['SettingsPage.vue', 'form-savebar-cancel'],
+  ['SettingsPage.vue', 'settings-readonly'],
   ['ScreenPage.vue', "testIdOf('screen'"],
+  ['ScreenPage.vue', 'screen-savebar'],
   ['ScreenPage.vue', 'screen-commands'],
   ['ScreenPage.vue', 'screen-message'],
   ['ScreenPage.vue', 'screen-error'],
