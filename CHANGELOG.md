@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.85.0
+
 ### Added
 
 - **The bell's unread count is polled.** The store's comment said the UI polled
