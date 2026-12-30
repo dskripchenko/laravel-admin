@@ -285,7 +285,12 @@ async function setPeriod(key: string, close: () => void): Promise<void> {
   await refetchPeriod()
 }
 
-async function refetchPeriod(): Promise<void> {
+/**
+ * Reads the widgets again. The timer of the auto-refresh passes `background`,
+ * a change of the period or of the comparison by the person does not: the flag
+ * tells the listeners of request:start whether somebody waits for the answer.
+ */
+async function refetchPeriod(background = false): Promise<void> {
   const slug = resolvedSlug.value
   if (!slug) return
   try {
@@ -294,6 +299,7 @@ async function refetchPeriod(): Promise<void> {
     const result = await client.get<{ widgets: WidgetNode[]; period: string }>(
       `/dashboard/widgets?key=${encodeURIComponent(slug)}&period=${encodeURIComponent(selectedPeriod.value)}`
         + (compare.value ? '&compare=1' : ''),
+      background ? { background: true } : undefined,
     )
     refreshedWidgets.value = result.widgets
   } catch {
@@ -323,7 +329,7 @@ function startPolling(): void {
   const sec = minRefreshSec.value
   if (sec <= 0) return
   pollingTimer = setInterval(() => {
-    void refetchPeriod()
+    void refetchPeriod(true)
   }, sec * 1000)
 }
 function stopPolling(): void {

@@ -183,7 +183,7 @@ alle, etwa für einen Logger.
 | `navigation:start` | keine | Eine Navigation beginnt. |
 | `navigation:end` | keine | Eine Navigation endet. |
 | `page:enter` | `{ kind }` | Eine Seite dieser Art wird gezeigt (die Werte von `ctx.page`). |
-| `request:start` | `{ id, background }` | Eine Anfrage an die API des Panels beginnt. `background` kennzeichnet das eigene Polling des Panels. |
+| `request:start` | `{ id, background }` | Eine Anfrage an die API des Panels beginnt. `background` kennzeichnet das eigene Polling des Panels: die Statusanzeigen, die automatische Aktualisierung des Dashboards, die Zahl der ungelesenen Meldungen an der Glocke, die Menüzähler und das Lesen von bootstrap. |
 | `request:end` | `{ id, ms, ok, error? }` | Sie endet. `error` ist `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` oder `server`. |
 | `toast` | `{ level }` | Ein Toast erscheint: `success`, `error`, `warning` oder `info`. |
 | `download:start` | keine | Das Panel beginnt, eine Datei vom Server abzuholen, um sie zu speichern (der Export einer Ressourcenliste). |

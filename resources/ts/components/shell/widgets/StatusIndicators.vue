@@ -100,7 +100,9 @@ function writeCache(value: Indicator[]): void {
 async function load(): Promise<void> {
   try {
     const client = getAdminClient()
-    const response = await client.get<{ indicators: Indicator[] }>('/system/status')
+    // A poll is the panel's own request. The flag keeps the listeners of
+    // request:start from taking a slow answer for a person who waits.
+    const response = await client.get<{ indicators: Indicator[] }>('/system/status', { background: true })
     if (!running) return
     indicators.value = Array.isArray(response?.indicators) ? response.indicators : []
     writeCache(indicators.value)
