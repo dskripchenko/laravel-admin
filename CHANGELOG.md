@@ -26,6 +26,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panel's own import of a file. None of them carries a title, a text, a label or
   an address; `key` is the identifier the indicator's package gave it. Documented
   in `docs/*/frontend-plugins.md`.
+- **Plugin API: `ProvidesApi`.** An `AdminPlugin` that also implements
+  `ProvidesApi` adds controllers to its panel's API, in the format of
+  `AdminApi::getMethods()`: `apiControllers()` returns
+  `['key' => ['controller' => ..., 'actions' => [...]]]`, and the actions answer
+  at `/api/admin/{key}/{action}`. They sit behind the panel's sign-in and
+  middleware, appear in the panel's OpenAPI document (`/api/doc`) and pass
+  `api:lint`, and demo mode's `admin.demo.blocked` patterns match them. Only the
+  plugins of the panel being compiled are asked, so `PanelApi` panels get their
+  own. A key that is already taken (a built-in controller, the slug of a
+  resource, a settings page or a screen, another plugin's controller) stops the
+  start with a message that names the plugin and the key; a malformed
+  declaration does too. A plugin whose `apiControllers()` throws is reported
+  and skipped. Packages no longer need routes of their own for their endpoints.
+  See [Plugin API](docs/en/plugin-api.md).
 
 ## 1.84.1
 

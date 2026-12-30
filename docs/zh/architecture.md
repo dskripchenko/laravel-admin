@@ -78,7 +78,7 @@ sequenceDiagram
 | `Audit` | `AuditLog` + `Loggable` trait。 | `src/Audit/*` |
 | `Settings` | 单例配置 Screen。 | `src/Settings/*` |
 | `Tenancy` | Resolver/Context 契约。 | `src/Tenancy/*` |
-| `Plugin` | `AdminPlugin` 接口、`PluginRegistry`。 | `src/Plugin/*` |
+| `Plugin` | `AdminPlugin` 接口、`PluginRegistry`、`ProvidesFrontend`、`ProvidesApi`。 | `src/Plugin/*` |
 | `Theme/I18n` | ThemeManager、LocaleResolver。 | `src/Theme/*`、`src/I18n/*` |
 | `Http/AdminApi` | 将上述所有内容映射到供 laravel-api 使用的 `getMethods()`。 | `src/Http/AdminApi.php` |
 

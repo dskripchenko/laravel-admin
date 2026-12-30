@@ -9,6 +9,7 @@ use Dskripchenko\LaravelAdmin\Http\Schemas\AdminApiResourceSchemas;
 use Dskripchenko\LaravelAdmin\Http\Schemas\AdminApiSisterPackSchemas;
 use Dskripchenko\LaravelAdmin\Http\Schemas\AdminApiSystemSchemas;
 use Dskripchenko\LaravelAdmin\Http\Schemas\AdminApiUiSchemas;
+use Dskripchenko\LaravelAdmin\Plugin\ApiExtensions;
 use Dskripchenko\LaravelAdmin\Resource\ResourceCompiler;
 use Dskripchenko\LaravelAdmin\Resource\ResourceRegistry;
 use Dskripchenko\LaravelAdmin\Screen\ScreenCompiler;
@@ -244,6 +245,10 @@ class AdminApi extends BaseApi
         // subclasses are excluded, having controllers of their own.
         $screenRegistry = app(ScreenRegistry::class);
         $controllers = array_merge($controllers, (new ScreenCompiler)->compile($screenRegistry, static::panelId()));
+
+        // The controllers the panel's plugins bring (ProvidesApi). Last, so that
+        // a key already taken above is caught as a collision, not overwritten.
+        $controllers = app(ApiExtensions::class)->merge($controllers, static::panelId());
 
         return [
             'middleware' => [
