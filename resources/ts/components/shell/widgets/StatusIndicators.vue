@@ -18,6 +18,7 @@ import { CircleAlert, CircleCheck, CircleHelp, TriangleAlert } from 'lucide-vue-
 import { getAdminClient } from '../../../stores/registry'
 import { useAuthStore } from '../../../stores/auth'
 import { trSafe as tr } from '../../../stores/i18n'
+import { emitAdminEvent } from '../../../plugins/events'
 
 type StatusLevel = 'ok' | 'warning' | 'error' | 'unknown'
 
@@ -49,6 +50,8 @@ const POLL_MS = 60_000
 type CachedStatus = { at: number; indicators: Indicator[] }
 
 const indicators = ref<Indicator[]>([])
+/** What the frontend plugins were last told, by indicator key. */
+let reported = new Map<string, StatusLevel>()
 let timer: ReturnType<typeof setTimeout> | null = null
 /** Whether the session is signed in and the header is polling. */
 let running = false
@@ -97,6 +100,26 @@ function writeCache(value: Indicator[]): void {
   }
 }
 
+/**
+ * Tells the plugins (`status:change`) about every indicator whose status is not
+ * what they were last told. An indicator never seen counts as `ok`, and one
+ * that is gone from the answer is back to `ok`.
+ */
+function report(next: Indicator[]): void {
+  const now = new Map<string, StatusLevel>()
+  for (const indicator of next) {
+    if (typeof indicator?.key === 'string') now.set(indicator.key, indicator.status)
+  }
+  const before = reported
+  reported = now
+  for (const [key, status] of now) {
+    if ((before.get(key) ?? 'ok') !== status) emitAdminEvent('status:change', { key, status })
+  }
+  for (const [key, status] of before) {
+    if (!now.has(key) && status !== 'ok') emitAdminEvent('status:change', { key, status: 'ok' })
+  }
+}
+
 async function load(): Promise<void> {
   try {
     const client = getAdminClient()
@@ -106,11 +129,13 @@ async function load(): Promise<void> {
     if (!running) return
     indicators.value = Array.isArray(response?.indicators) ? response.indicators : []
     writeCache(indicators.value)
+    report(indicators.value)
   } catch {
     // A status endpoint that is unreachable says nothing rather than shouting:
     // it fails on every deploy restart, and a header that cries wolf during a
     // deploy is a header people learn to ignore. The cache is left alone —
-    // a failed request is not news about the system.
+    // a failed request is not news about the system. The plugins are not told
+    // either: they keep the last status until an answer says otherwise.
     indicators.value = []
   }
 }
@@ -132,6 +157,7 @@ function start(): void {
 
   if (cached !== null && age >= 0 && age < POLL_MS) {
     indicators.value = cached.indicators
+    report(indicators.value)
     schedule(POLL_MS - age)
 
     return
@@ -147,6 +173,7 @@ function stop(): void {
   if (timer !== null) clearTimeout(timer)
   timer = null
   indicators.value = []
+  report([])
   // The next user to sign in on this tab must not inherit this one's answer.
   try {
     sessionStorage.removeItem(cacheKey())

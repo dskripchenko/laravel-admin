@@ -6,7 +6,7 @@ import StatusIndicators from './StatusIndicators.vue'
 import { setAdminClient, clearAdminClient } from '../../../stores/registry'
 import { createAdminClient } from '../../../api/client'
 import { useAuthStore } from '../../../stores/auth'
-import { adminEvents, clearAdminEvents } from '../../../plugins/events'
+import { adminEvents, clearAdminEvents, type AdminEventMap } from '../../../plugins/events'
 
 const global = { stubs: { RouterLink: RouterLinkStub } }
 
@@ -209,5 +209,149 @@ describe('StatusIndicators', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="status-admin.health"]').exists()).toBe(false)
     expect(Object.keys(sessionStorage).filter((k) => k.startsWith('admin.status:'))).toHaveLength(0)
+  })
+})
+
+describe('StatusIndicators: status:change', () => {
+  let mock: MockAdapter
+  let seen: Array<AdminEventMap['status:change']>
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    setActivePinia(createPinia())
+    useAuthStore().user = { id: 1, name: 'Admin', email: 'admin@example.com' } as never
+    const client = createAdminClient({ baseURL: 'http://api.test' })
+    setAdminClient(client)
+    mock = new MockAdapter(client.raw)
+    seen = []
+    adminEvents.on('status:change', (p) => seen.push(p))
+  })
+
+  afterEach(() => {
+    mock.reset()
+    clearAdminClient()
+    clearAdminEvents()
+    vi.useRealTimers()
+  })
+
+  const one = (key: string, status: string) => ({ key, status, label: '\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 ' + key, detail: '\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438', url: '/r/health' })
+
+  /** One answer per poll; the last one repeats. A number stands for a failed request. */
+  function answers(...queue: Array<unknown[] | number>): void {
+    let last: unknown[] | number = []
+    mock.onGet('/system/status').reply(() => {
+      last = queue.length > 0 ? queue.shift()! : last
+      return typeof last === 'number' ? [last] : [200, { success: true, payload: { indicators: last } }]
+    })
+  }
+
+  async function polls(times: number): Promise<void> {
+    for (let i = 0; i < times; i++) await vi.advanceTimersByTimeAsync(60_000)
+  }
+
+  it('reports the first status that is not ok, with no label and no detail', async () => {
+    answers([one('admin.health', 'error')])
+    mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(seen).toEqual([{ key: 'admin.health', status: 'error' }])
+    expect(Object.keys(seen[0]).sort()).toEqual(['key', 'status'])
+  })
+
+  it('is silent for an indicator that is ok from the start', async () => {
+    answers([one('admin.health', 'ok')])
+    mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(seen).toEqual([])
+  })
+
+  it('reports each change of level and the return to ok, and nothing while the status holds', async () => {
+    vi.useFakeTimers()
+    answers(
+      [one('admin.health', 'warning')],
+      [one('admin.health', 'warning')],
+      [one('admin.health', 'error')],
+      [one('admin.health', 'ok')],
+      [one('admin.health', 'ok')],
+    )
+    mount(StatusIndicators, { global })
+    await vi.advanceTimersByTimeAsync(0)
+    await polls(4)
+
+    expect(seen).toEqual([
+      { key: 'admin.health', status: 'warning' },
+      { key: 'admin.health', status: 'error' },
+      { key: 'admin.health', status: 'ok' },
+    ])
+  })
+
+  it('tells each indicator on its own', async () => {
+    answers([one('admin.health', 'warning'), one('admin.jobs', 'ok')])
+    mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(seen).toEqual([{ key: 'admin.health', status: 'warning' }])
+  })
+
+  it('reports ok for an indicator that is gone from the answer', async () => {
+    vi.useFakeTimers()
+    answers([one('admin.health', 'error')], [])
+    mount(StatusIndicators, { global })
+    await vi.advanceTimersByTimeAsync(0)
+    await polls(1)
+
+    expect(seen).toEqual([
+      { key: 'admin.health', status: 'error' },
+      { key: 'admin.health', status: 'ok' },
+    ])
+  })
+
+  it('keeps quiet when the endpoint fails, and does not repeat the status when it is back', async () => {
+    vi.useFakeTimers()
+    answers([one('admin.health', 'error')], 500, [one('admin.health', 'error')])
+    const wrapper = mount(StatusIndicators, { global })
+    await vi.advanceTimersByTimeAsync(0)
+    await polls(2)
+
+    expect(seen).toEqual([{ key: 'admin.health', status: 'error' }])
+    expect(wrapper.find('[data-testid="status-admin.health"]').exists()).toBe(true)
+  })
+
+  it('reports the status it starts from when the answer comes from the tab cache', async () => {
+    answers([one('admin.health', 'error')])
+    const first = mount(StatusIndicators, { global })
+    await flushPromises()
+    first.unmount()
+    seen.length = 0
+
+    mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(mock.history.get).toHaveLength(1)
+    expect(seen).toEqual([{ key: 'admin.health', status: 'error' }])
+  })
+
+  it('reports ok for what was not ok when the person signs out', async () => {
+    answers([one('admin.health', 'error'), one('admin.jobs', 'warning'), one('admin.pulse', 'ok')])
+    mount(StatusIndicators, { global })
+    await flushPromises()
+    seen.length = 0
+
+    useAuthStore().user = null
+    await flushPromises()
+
+    expect(seen).toEqual([
+      { key: 'admin.health', status: 'ok' },
+      { key: 'admin.jobs', status: 'ok' },
+    ])
+  })
+
+  it('ignores an entry with no key', async () => {
+    answers([{ status: 'error', label: 'No key' }, one('admin.health', 'warning')])
+    mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(seen).toEqual([{ key: 'admin.health', status: 'warning' }])
   })
 })

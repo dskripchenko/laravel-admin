@@ -34,6 +34,12 @@ export type RequestErrorKind =
 
 export type FieldKind = 'text' | 'password' | 'other'
 
+export type NotificationLevel = 'info' | 'success' | 'warning' | 'error'
+
+export type StatusLevel = 'ok' | 'warning' | 'error' | 'unknown'
+
+export type ImportState = 'running' | 'done' | 'failed'
+
 type Empty = Record<string, never>
 
 /**
@@ -68,6 +74,27 @@ export interface AdminEventMap {
   'locale:change': { locale: string }
   /** `ctx.config` of the plugins was read again: it is what the signed-in person gets, not what the page was opened with. */
   'config:change': Empty
+  /**
+   * The unread count of the bell was read again and is not what it was. `added` is the
+   * growth since the last count (0 when the count fell), `level` the most severe level
+   * among the added notifications, null when none was added or the panel did not fetch
+   * them. The count the page arrives with is the starting point, not an event. Titles,
+   * bodies and addresses are never passed.
+   */
+  'notifications:change': { unread: number; added: number; level: NotificationLevel | null }
+  /**
+   * An indicator of the top bar changed its status. `key` is the identifier the package
+   * that registered the indicator gave it; an indicator not seen before counts as `ok`,
+   * so the first status that is not `ok` is an event too. Its label, detail and address
+   * stay with the panel.
+   */
+  'status:change': { key: string; status: StatusLevel }
+  /**
+   * The default import of a file into a resource: `running` when it starts, then one of
+   * `done` (the process completed, row errors or not) or `failed` (any error, a timeout
+   * too). An import a host handles with its own wizard is not reported.
+   */
+  'import:progress': { state: ImportState }
 }
 
 export type AdminEventName = keyof AdminEventMap

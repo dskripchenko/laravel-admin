@@ -13,13 +13,14 @@ import {
 /**
  * The guard against free text. A payload field typed as a plain `string` could
  * carry what a person typed, so the catalogue allows none, except the locale
- * code. Adding such a field to AdminEventMap turns this constant into an error.
+ * code and the key of a status indicator (the identifier its package gave it).
+ * Adding such a field to AdminEventMap turns this constant into an error.
  */
 type FreeStringKeys<T> = { [K in keyof T]-?: string extends T[K] ? K : never }[keyof T]
 type EventsWithFreeText = {
   [E in AdminEventName]: [FreeStringKeys<AdminEventMap[E]>] extends [never] ? never : E
 }[AdminEventName]
-const noFreeTextInPayloads: [Exclude<EventsWithFreeText, 'locale:change'>] extends [never] ? true : false = true
+const noFreeTextInPayloads: [Exclude<EventsWithFreeText, 'locale:change' | 'status:change'>] extends [never] ? true : false = true
 
 afterEach(() => {
   clearAdminEvents()

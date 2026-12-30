@@ -225,8 +225,8 @@ return [
     |--------------------------------------------------------------------------
     | The sidebar, the favourites, the recent pages and the breadcrumbs.
     |   poll_interval    — seconds between the polls of the menu's counters
-    |                      (MenuNode::badge(fn …)); also on a return to the
-    |                      browser tab. 0 — off.
+    |                      (MenuNode::badge(fn …)) and of the bell's unread
+    |                      count; also on a return to the browser tab. 0 — off.
     |   groups_expanded  — the menu groups start unfolded (MenuNode::collapsed()
     |                      wins; the user's own folding is remembered).
     |   sum_badges       — a folded group shows its children's counters summed

@@ -187,11 +187,23 @@ of them, for a logger.
 | `theme:change` | `{ theme }` | The theme changes. |
 | `locale:change` | `{ locale }` | The locale changes. |
 | `config:change` | none | `ctx.config` was read again after a sign-in. |
+| `notifications:change` | `{ unread, added, level }` | The unread count of the bell was read again and changed. `added` is the growth since the last count (0 when it fell), `level` the most severe level (`info`, `success`, `warning`, `error`) among the added notifications, `null` when none was added. The count the page arrives with is not an event. |
+| `status:change` | `{ key, status }` | An indicator of the top bar changed its status (`ok`, `warning`, `error`, `unknown`). `key` is the identifier its package gave it. The first status that is not `ok` is an event too. |
+| `import:progress` | `{ state }` | The panel's own import of a file: `running` when it starts, then `done` or `failed`. |
 
 The download events cover a file the panel asks the server for. A file the
 browser fetches by following a link (an action with `download`) and a snapshot
 built in the page (the dashboard's JSON export) are not reported. The events
 never carry the file's name, URL or size.
+
+The signal events carry numbers and levels only. `notifications:change` never
+carries the title, the text or the address of a notification, and
+`status:change` never carries the label, the detail or the address of an
+indicator: they stay with the panel. The bell is polled every
+`admin.navigation.poll_interval` seconds (60 by default, 0 turns it off) while
+the tab is visible, so `notifications:change` follows what arrives while a
+person works. `import:progress` covers the panel's own import: a host that
+intercepts `@import` and runs a wizard of its own sends no such events.
 
 The bus is narrow on purpose:
 
