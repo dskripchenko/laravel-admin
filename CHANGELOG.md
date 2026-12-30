@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.84.0
+
+### Fixed
+
+- **The page of a settings group works.** `/settings/{slug}` used to print the
+  group's fields as JSON, and for the stand's routes even that failed with
+  "section «» is not in the manifest": the route carries the slug literally, so
+  the page looked for it in `params`. `SettingsPage` is now the form its own
+  comment promised: the fields from the manifest, the values from
+  `settings_{slug}/read`, "Save" to `settings_{slug}/update`, the `422`
+  errors on the fields, the bar of unsaved changes and the question before
+  leaving with them, a retry or the "forbidden" state when the read fails. A
+  person with `.view` but not `.update` sees the fields disabled and no
+  "Save". New test ids: `settings-{slug}`, `settings-readonly`,
+  `settings-load-error`, `settings-not-found`.
+
 ## 1.83.0
 
 ### Added
