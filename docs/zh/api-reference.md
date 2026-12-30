@@ -161,6 +161,11 @@ Resource 不支持的 Action 不会被注册，请求时返回 404。
 | GET | `settings_{slug}/read` | |
 | POST | `settings_{slug}/update` | |
 
+面板在 `/settings/{slug}` 把一个分组画成表单（组件 `SettingsPage`，可通过
+`createAdminApp({ pages: { settings } })` 替换）：字段来自 `meta`，值来自 `read`，
+“保存”把它们提交到 `update`，`422` 的校验错误落在对应字段上。只有 `.view`
+而没有 `.update` 权限的人看到的是被禁用的字段，也没有“保存”按钮。
+
 ### audit
 
 | 方法 | 路径 | |

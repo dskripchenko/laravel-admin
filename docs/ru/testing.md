@@ -327,6 +327,8 @@ page.get_by_test_id(tid('field', 'first_name'))   # field-first-name
 | `data-testid` | Элемент |
 |---|---|
 | `screen-{slug}` | Страница экрана |
+| `settings-{slug}` | Страница группы настроек (`SettingsResource`), 1.84; поля — `field-{name}`, кнопки — `form-save`, `form-savebar-save`, `form-savebar-cancel`, как в форме ресурса |
+| `settings-readonly`, `settings-load-error`, `settings-not-found` | Группа, которую можно читать, но не менять; ошибка чтения; неизвестная группа (1.84) |
 | `screen-commands` | Панель команд; кнопка — `action-{name}` по имени действия |
 | `screen-message`, `screen-error` | Сообщение и ошибка экрана |
 | `action-{name}` | Кнопка действия где угодно: панель команд, панель выбранных строк, пункт меню, кнопка подвала окна |

@@ -160,6 +160,12 @@ Prefix `settings_{slug}/`:
 | GET | `settings_{slug}/read` | |
 | POST | `settings_{slug}/update` | |
 
+The panel draws a group as a form at `/settings/{slug}` (the `SettingsPage`
+component, replaceable through `createAdminApp({ pages: { settings } })`):
+the fields come from `meta`, the values from `read`, "Save" posts them to
+`update`, and the validation errors of a `422` land on the fields. A person
+with `.view` but not `.update` sees the fields disabled and no "Save".
+
 ### audit
 
 | Method | Path | |

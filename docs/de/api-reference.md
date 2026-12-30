@@ -162,6 +162,13 @@ Präfix `settings_{slug}/`:
 | GET | `settings_{slug}/read` | |
 | POST | `settings_{slug}/update` | |
 
+Das Panel zeichnet eine Gruppe als Formular unter `/settings/{slug}` (Komponente
+`SettingsPage`, austauschbar über `createAdminApp({ pages: { settings } })`): die
+Felder kommen aus `meta`, die Werte aus `read`, „Speichern“ schickt sie an
+`update`, die Validierungsfehler eines `422` erscheinen an den Feldern. Wer
+`.view`, aber nicht `.update` hat, sieht die Felder deaktiviert und kein
+„Speichern“.
+
 ### audit
 
 | Methode | Pfad | |

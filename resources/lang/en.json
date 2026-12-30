@@ -824,5 +824,8 @@
     "У каждого листа должно быть имя.": "Every sheet must have a name.",
     "Имя листа повторяется: :name.": "The sheet name is repeated: :name.",
     "Ячейки листа :name должны быть объектом.": "The cells of the sheet :name must be an object.",
-    "Не удалось загрузить редактор таблиц": "Failed to load the spreadsheet editor"
+    "Не удалось загрузить редактор таблиц": "Failed to load the spreadsheet editor",
+    "Настройки сохранены.": "Settings saved.",
+    "Только просмотр: нет права менять эти настройки.": "Read only: you have no permission to change these settings.",
+    "Не удалось сохранить настройки": "Could not save the settings"
 }
