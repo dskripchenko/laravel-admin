@@ -125,6 +125,7 @@ public function boot(): void
 | `base` | 面板的挂载路径，例如 `/admin`。 |
 | `panel` | 面板的 id，或 `null`。 |
 | `t(key, fallback?)` | 面板的翻译函数。没有译文的键在传入 `fallback` 时返回 `fallback`。 |
+| `search.open()` | 像快捷键一样打开 ⌘K 面板。在没有面板的页面（登录页）不执行任何操作。不接受文本：插件无法填入查询内容。 |
 | `warn(message)` | 带插件名前缀的控制台警告。 |
 
 ### `ctx.config` 跟随登录的人

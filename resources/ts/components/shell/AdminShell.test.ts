@@ -4,6 +4,8 @@ import { setActivePinia, createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { defineComponent, h } from 'vue'
 import AdminShell from './AdminShell.vue'
+import GlobalSearch from './GlobalSearch.vue'
+import { requestSearchOpen } from '../../plugins/shellRequests'
 import shellSource from './AdminShell.vue?raw'
 
 const Stub = defineComponent({ name: 'Stub', render: () => h('div') })
@@ -137,5 +139,35 @@ describe('AdminShell — the banner of another view', () => {
     // The offset and the heights read the marker from :root; on the shell root it never is.
     expect(shellSource).toContain(":root[data-admin-impersonating='true'] .admin-shell-root")
     expect(shellSource).not.toContain(".admin-shell-root[data-admin-impersonating")
+  })
+})
+
+describe('AdminShell — the search opened by a plugin', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  // The real palette reads the menu tabs through the API client on opening; only the flag matters here.
+  async function mountWithStubbedSearch() {
+    const router = mkRouter()
+    router.push('/')
+    await router.isReady()
+    return mount(AdminShell, { global: { plugins: [router], stubs: { GlobalSearch: true } } })
+  }
+
+  it('opens the palette when a plugin asks, and not before', async () => {
+    const w = await mountWithStubbedSearch()
+    expect(w.findComponent(GlobalSearch).props('modelValue')).toBe(false)
+
+    requestSearchOpen()
+    await w.vm.$nextTick()
+
+    expect(w.findComponent(GlobalSearch).props('modelValue')).toBe(true)
+    w.unmount()
+  })
+
+  it('stops listening to plugins once it is gone', async () => {
+    const w = await mountWithStubbedSearch()
+    w.unmount()
+
+    expect(() => requestSearchOpen()).not.toThrow()
   })
 })

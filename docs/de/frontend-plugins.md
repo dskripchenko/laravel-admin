@@ -150,6 +150,7 @@ Moment des Zugriffs gelesen und zeigen daher immer den aktuellen Stand.
 | `base` | Der Mount-Pfad des Panels, zum Beispiel `/admin`. |
 | `panel` | Die ID des Panels oder `null`. |
 | `t(key, fallback?)` | Der Übersetzer des Panels. Ein Schlüssel ohne Übersetzung ergibt `fallback`, wenn einer übergeben wurde. |
+| `search.open()` | Öffnet die ⌘K-Palette wie die Tastenkombination. Tut nichts, wo es keine Palette gibt (Anmeldeseite). Nimmt keinen Text entgegen: Ein Plugin kann die Suchanfrage nicht vorgeben. |
 | `warn(message)` | Eine Konsolenwarnung mit dem Namen des Plugins als Präfix. |
 
 ### `ctx.config` folgt der Person

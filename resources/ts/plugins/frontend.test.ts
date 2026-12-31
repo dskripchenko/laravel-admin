@@ -8,6 +8,7 @@ import {
   type AdminFrontendPlugin,
   type AdminPluginContext,
 } from './frontend'
+import { onSearchRequest } from './shellRequests'
 
 const bootstrap = {
   panel: 'admin',
@@ -152,6 +153,48 @@ describe('installFrontendPlugins: the context', () => {
     start()
 
     expect((ctx as unknown as AdminPluginContext).t('mascot.nothing.here', 'Fallback')).toBe('Fallback')
+  })
+
+  it('opens the palette for the shell through ctx.search.open(), with no text to carry', () => {
+    let ctx: AdminPluginContext | null = null
+    queue(
+      plugin('demo', (c) => {
+        ctx = c
+      }),
+    )
+    start()
+    const requested = vi.fn()
+    const stopListening = onSearchRequest(requested)
+
+    ;(ctx as unknown as AdminPluginContext).search.open()
+
+    expect(requested).toHaveBeenCalledTimes(1)
+    expect(requested).toHaveBeenCalledWith()
+    stopListening()
+  })
+
+  it('does nothing in ctx.search.open() where no shell listens', () => {
+    let ctx: AdminPluginContext | null = null
+    queue(
+      plugin('demo', (c) => {
+        ctx = c
+      }),
+    )
+    start()
+
+    expect(() => (ctx as unknown as AdminPluginContext).search.open()).not.toThrow()
+  })
+
+  it('hands over a search object that a plugin cannot change', () => {
+    let ctx: AdminPluginContext | null = null
+    queue(
+      plugin('demo', (c) => {
+        ctx = c
+      }),
+    )
+    start()
+
+    expect(Object.isFrozen((ctx as unknown as AdminPluginContext).search)).toBe(true)
   })
 })
 
