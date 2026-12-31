@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import NotificationsDrawer from './NotificationsDrawer.vue'
 import { useNotificationsStore } from '../../stores/notifications'
@@ -92,5 +93,18 @@ describe('NotificationsDrawer', () => {
     const icons = [...document.querySelectorAll('.admin-notif-drawer__icon')]
     expect(icons.map((i) => i.getAttribute('data-variant'))).toEqual(['danger', 'success'])
     expect(icons.every((i) => i.querySelector('svg') !== null)).toBe(true)
+  })
+  it('closes at the logout, and the next person does not see the list of the one who left', async () => {
+    const store = openDrawer()
+    mount(NotificationsDrawer, { attachTo: document.body })
+    expect(document.body.textContent).toContain('Новый клиент')
+
+    store.reset()
+    await nextTick()
+    expect(document.querySelector('.admin-notif-drawer')).toBeNull()
+
+    store.isOpen = true
+    await nextTick()
+    expect(document.body.textContent).not.toContain('Новый клиент')
   })
 })
