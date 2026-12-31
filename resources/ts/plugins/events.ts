@@ -32,6 +32,20 @@ export type RequestErrorKind =
   | 'validation'
   | 'server'
 
+/**
+ * What the server reports about its own time for one request, in milliseconds
+ * to a tenth. Numbers only. `total` is the application's time, the rest is there
+ * when the server sent it: a guest gets `total` alone.
+ */
+export interface RequestTiming {
+  total: number
+  /** The database time, and the number of its queries. */
+  db?: number
+  dbCount?: number
+  /** The time of the HTTP calls the server made. */
+  http?: number
+}
+
 export type FieldKind = 'text' | 'password' | 'other'
 
 export type NotificationLevel = 'info' | 'success' | 'warning' | 'error'
@@ -53,7 +67,8 @@ export interface AdminEventMap {
   'page:enter': { kind: PageKind }
   /** `background` marks a request the panel makes on its own, a poll for instance. */
   'request:start': { id: number; background: boolean }
-  'request:end': { id: number; ms: number; ok: boolean; error?: RequestErrorKind }
+  /** `timing` is read from the `Server-Timing` header of the answer and is there only when the header has the `app` metric. */
+  'request:end': { id: number; ms: number; ok: boolean; error?: RequestErrorKind; timing?: RequestTiming }
   toast: { level: 'success' | 'error' | 'warning' | 'info' }
   /** A file the panel fetches from the server to save: the export of a resource list. A link the browser follows is not reported. */
   'download:start': Empty

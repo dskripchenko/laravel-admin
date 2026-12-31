@@ -151,7 +151,7 @@ public function boot(): void
 | `navigation:end` | 无 | 导航结束。 |
 | `page:enter` | `{ kind }` | 显示该类型的页面（即 `ctx.page` 的取值）。 |
 | `request:start` | `{ id, background }` | 向面板 API 的请求开始。`background` 标记面板自己的轮询：状态指示器、仪表盘的自动刷新、铃铛的未读数、菜单计数器以及对 bootstrap 的读取。 |
-| `request:end` | `{ id, ms, ok, error? }` | 请求结束。`error` 为 `network`、`unauthenticated`、`forbidden`、`notFound`、`validation` 或 `server`。 |
+| `request:end` | `{ id, ms, ok, error?, timing? }` | 请求结束。`error` 为 `network`、`unauthenticated`、`forbidden`、`notFound`、`validation` 或 `server`。`timing` 是服务器自身的耗时，见下文。 |
 | `toast` | `{ level }` | 出现一条提示：`success`、`error`、`warning` 或 `info`。 |
 | `download:start` | 无 | 面板开始从服务器获取一个文件并保存（资源列表的导出）。 |
 | `download:end` | `{ ok }` | 文件已保存，或这次尝试失败。 |
@@ -175,6 +175,13 @@ public function boot(): void
 下载事件针对面板向服务器请求的文件。浏览器通过链接获取的文件（带 `download` 的操作）以及在页面中生成的快照（仪表盘的 JSON 导出）不会上报。事件中永远不含文件名、URL 或大小。
 
 信号类事件只带数字和级别。`notifications:change` 从不带通知的标题、正文或地址，`status:change` 从不带指示器的标签、详情或地址，这些都留在面板里。标签页可见时，铃铛每隔 `admin.navigation.poll_interval` 秒被轮询一次（默认 60，设为 0 则关闭），因此 `notifications:change` 能跟上人们工作时到达的通知。`import:progress` 只针对面板自己的导入：宿主若拦截 `@import` 并运行自己的向导，则不会发出这些事件。
+
+`request:end` 的 `timing` 取自响应的 `Server-Timing` 头（由 `laravel-telemetry` 包写入）。它是
+`{ total, db?, dbCount?, http? }`，单位为毫秒，精确到十分之一：`total` 是应用耗时（`app`
+指标），`db` 是数据库耗时，`dbCount` 是其查询数，`http` 是服务器发出的 HTTP 调用耗时。只要有
+`timing`，就一定有 `total`；其余字段只在服务器发送时才有，访客或处于 `total` 模式的服务器只得到
+`total`。没有该头或没有 `app` 指标的响应没有 `timing`。其他指标和任何描述文字都会被丢弃，所以该字段只含数字。
+长度超过 2000 个字符的头不会被读取。失败的响应只要带有该头，也会带 `timing`。
 
 这条总线是有意做得很窄的：
 

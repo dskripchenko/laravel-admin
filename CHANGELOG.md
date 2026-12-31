@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`timing` in `request:end` for frontend plugins.** The event of a finished
+  request carries the server's own time when the answer has a `Server-Timing`
+  header with the `app` metric: `{ total, db?, dbCount?, http? }` in milliseconds
+  to a tenth. `total` is the application's time, `db` and `dbCount` the database
+  time and its number of queries, `http` the time of the server's HTTP calls. A
+  guest, or a server in the `total` mode of `laravel-telemetry`, gets `total`
+  alone. Only these three metrics are read, and only as numbers: other metrics
+  and every description text are dropped, and a header longer than 2000
+  characters is not read. A failed answer carries `timing` too. The frontend API
+  major stays 1: a field was added. The prebuilt bundle in `public/` is rebuilt.
+
 ## 1.86.0
 
 ### Added
