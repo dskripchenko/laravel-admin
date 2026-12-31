@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { defineComponent, h } from 'vue'
@@ -7,6 +7,10 @@ import AdminShell from './AdminShell.vue'
 import GlobalSearch from './GlobalSearch.vue'
 import { requestSearchOpen } from '../../plugins/shellRequests'
 import shellSource from './AdminShell.vue?raw'
+
+// A shell that stays mounted keeps listening to `requestSearchOpen()`, and the real palette
+// of a stale shell then reads the API client, which these tests never register.
+enableAutoUnmount(afterEach)
 
 const Stub = defineComponent({ name: 'Stub', render: () => h('div') })
 
@@ -161,7 +165,6 @@ describe('AdminShell — the search opened by a plugin', () => {
     await w.vm.$nextTick()
 
     expect(w.findComponent(GlobalSearch).props('modelValue')).toBe(true)
-    w.unmount()
   })
 
   it('stops listening to plugins once it is gone', async () => {
