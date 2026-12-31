@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { nextTick } from 'vue'
 import MockAdapter from 'axios-mock-adapter'
 import { createAdminApp } from './createAdminApp'
 import { useAuthStore } from './stores/auth'
 import { useNotificationsStore } from './stores/notifications'
+import { useMenuStore } from './stores/menu'
 import { adminEvents } from './plugins/events'
 import type { AdminBootstrap } from './types/bootstrap'
 
@@ -170,5 +172,49 @@ describe('createAdminApp: the bell poll', () => {
     await vi.advanceTimersByTimeAsync(600_000)
 
     expect(asked(mock)).toBe(0)
+  })
+})
+
+describe('createAdminApp: the logout', () => {
+  afterEach(() => {
+    useNotificationsStore().stopPolling()
+    useMenuStore().stopPolling()
+    vi.useRealTimers()
+  })
+
+  it('forgets the notifications of the person who left, an open drawer included', async () => {
+    createAdminApp(baseBootstrap, { skipManifestLoad: true })
+    const notifications = useNotificationsStore()
+    notifications.items = [{ id: '1', type: 'x', data: { title: 'Private' }, read_at: null, created_at: null }]
+    notifications.unreadCount = 4
+    notifications.lastFilter = 'unread'
+    notifications.isOpen = true
+
+    useAuthStore().user = null
+    await nextTick()
+
+    expect(notifications.items).toEqual([])
+    expect(notifications.unreadCount).toBe(0)
+    expect(notifications.lastFilter).toBe('all')
+    expect(notifications.isOpen).toBe(false)
+  })
+
+  it('does not poll the counters of the menu after the logout', async () => {
+    vi.useFakeTimers()
+    const { client } = createAdminApp(baseBootstrap, { skipManifestLoad: true })
+    const mock = new MockAdapter(client.raw)
+    mock.onGet('/system/menuCounters').reply(200, { success: true, payload: { badges: { orders: 3 } } })
+    mock.onGet('/notifications/unread').reply(200, { success: true, payload: { count: 0, data: [] } })
+    const menu = useMenuStore()
+    menu.setItems([])
+    menu.startPolling(30)
+    const asked = () => mock.history.get.filter((r) => r.url === '/system/menuCounters').length
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(asked()).toBe(1)
+
+    useAuthStore().user = null
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(asked()).toBe(1)
   })
 })

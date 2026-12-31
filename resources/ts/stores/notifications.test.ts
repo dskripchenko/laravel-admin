@@ -436,3 +436,153 @@ describe('notifications polling', () => {
     expect(unread()).toBe(1)
   })
 })
+
+describe('notifications reset', () => {
+  let mock: MockAdapter
+
+  const listOf = (count: number) => ({
+    success: true,
+    payload: {
+      data: [sampleData({ id: `n${count}` })],
+      meta: { page: 1, per_page: 20, total: count, last_page: 1, unread_count: count },
+    },
+  })
+  const unreadOf = (count: number) => ({ success: true, payload: { count, data: [] } })
+  const unreadAsked = () => mock.history.get.filter((r) => r.url === '/notifications/unread').length
+
+  /** An answer the test sends when it decides to. */
+  function later<T>(): { promise: Promise<T>; send: (value: T) => void } {
+    let send!: (value: T) => void
+    const promise = new Promise<T>((resolve) => { send = resolve })
+    return { promise, send }
+  }
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    const client = createAdminClient({ baseURL: 'http://api.test' })
+    setAdminClient(client)
+    mock = new MockAdapter(client.raw)
+  })
+
+  afterEach(() => {
+    useNotificationsStore().stopPolling()
+    mock.reset()
+    clearAdminClient()
+    clearAdminEvents()
+    vi.useRealTimers()
+  })
+
+  it('forgets the list, the count, the filter and an open drawer', async () => {
+    mock.onGet(/\/notifications\/list/).reply(200, listOf(2))
+    const n = useNotificationsStore()
+    await n.load('unread', 1)
+    n.openDrawer()
+    expect(n.items).toHaveLength(1)
+
+    n.reset()
+
+    expect(n.items).toEqual([])
+    expect(n.unreadCount).toBe(0)
+    expect(n.meta).toBeNull()
+    expect(n.lastFilter).toBe('all')
+    expect(n.isOpen).toBe(false)
+    expect(n.loading).toBe(false)
+  })
+
+  it('is no event, and the first count of the next person is a starting point again', async () => {
+    const seen: Array<AdminEventMap['notifications:change']> = []
+    adminEvents.on('notifications:change', (p) => seen.push(p))
+    const n = useNotificationsStore()
+    mock.onGet('/notifications/unread').replyOnce(200, unreadOf(1))
+    mock.onGet('/notifications/unread').replyOnce(200, unreadOf(3))
+    mock.onGet('/notifications/unread').reply(200, unreadOf(7))
+    await n.loadUnread()
+    await n.loadUnread()
+    expect(seen).toEqual([{ unread: 3, added: 2, level: null }])
+
+    n.reset()
+    await n.loadUnread()
+
+    expect(n.unreadCount).toBe(7)
+    expect(seen).toHaveLength(1)
+  })
+
+  it('does not bring back a list asked for before it', async () => {
+    const slow = later<[number, unknown]>()
+    mock.onGet(/\/notifications\/list/).reply(() => slow.promise)
+    const n = useNotificationsStore()
+    const pending = n.load('unread', 1)
+
+    n.reset()
+    slow.send([200, listOf(3)])
+    await pending
+
+    expect(n.items).toEqual([])
+    expect(n.unreadCount).toBe(0)
+    expect(n.meta).toBeNull()
+    expect(n.lastFilter).toBe('all')
+  })
+
+  it('lets an old answer end without stopping the loading of a newer request', async () => {
+    const first = later<[number, unknown]>()
+    const second = later<[number, unknown]>()
+    mock.onGet(/\/notifications\/list/).replyOnce(() => first.promise)
+    mock.onGet(/\/notifications\/list/).replyOnce(() => second.promise)
+    const n = useNotificationsStore()
+    const old = n.load('all', 1)
+    n.reset()
+    const next = n.load('all', 1)
+
+    first.send([200, listOf(3)])
+    await old
+    expect(n.loading).toBe(true)
+    expect(n.items).toEqual([])
+
+    second.send([200, listOf(5)])
+    await next
+    expect(n.loading).toBe(false)
+    expect(n.unreadCount).toBe(5)
+  })
+
+  it('does not bring back a count asked for before it', async () => {
+    const slow = later<[number, unknown]>()
+    mock.onGet('/notifications/unread').reply(() => slow.promise)
+    const n = useNotificationsStore()
+    const pending = n.loadUnread()
+
+    n.reset()
+    slow.send([200, unreadOf(9)])
+    await pending
+
+    expect(n.unreadCount).toBe(0)
+  })
+
+  it('does not let a slow poll of the person who left block the first read of the next one', async () => {
+    const slow = later<[number, unknown]>()
+    mock.onGet('/notifications/unread').replyOnce(() => slow.promise)
+    mock.onGet('/notifications/unread').reply(200, unreadOf(4))
+    const n = useNotificationsStore()
+    const old = n.resync()
+
+    n.reset()
+    await n.resync()
+    expect(unreadAsked()).toBe(2)
+    expect(n.unreadCount).toBe(4)
+
+    slow.send([200, unreadOf(9)])
+    await old
+    expect(n.unreadCount).toBe(4)
+  })
+
+  it('stops the poll', async () => {
+    vi.useFakeTimers()
+    mock.onGet('/notifications/unread').reply(200, unreadOf(1))
+    const n = useNotificationsStore()
+    n.startPolling(30)
+
+    n.reset()
+    await vi.advanceTimersByTimeAsync(120_000)
+
+    expect(unreadAsked()).toBe(0)
+  })
+})

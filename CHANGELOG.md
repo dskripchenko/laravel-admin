@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.85.1
+
+### Fixed
+
+- **A sign-out forgets the notifications of the person who left.** The bell's
+  store kept the last list, the filter, the count and an open drawer, so the
+  next person to sign in in the same tab saw the list of the one before until
+  the first answer came. The panel now empties the store at the sign-out and
+  closes the drawer. The reset is silent (no `notifications:change`, and the
+  first count of the next person is a starting point again). An answer that was
+  asked for before the sign-out is dropped, so a slow response of the person who
+  left does not fill the list of the next one or hold back the next person's
+  first read.
+- **The poll of the menu counters stops at the sign-out.** `GET
+  /system/menuCounters` went on every `admin.navigation.poll_interval` seconds
+  after the logout and could only answer 401. It starts again at the next
+  sign-in, as before.
+
 ## 1.85.0
 
 ### Added

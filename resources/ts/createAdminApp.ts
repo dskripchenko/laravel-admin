@@ -213,7 +213,9 @@ export function createAdminApp(
   // The bell's badge follows the session: it is polled while somebody is signed
   // in (the period is the menu counters', admin.navigation.poll_interval) and
   // left alone before the login and after the logout, when a request could only
-  // answer 401.
+  // answer 401. The sign-out also forgets what the person had: the next one in
+  // this tab must not see the last list, an open drawer or a poll of the menu
+  // counters that goes on for a session that is over.
   const sessionAuth = useAuthStore()
   const bellNotifications = useNotificationsStore()
   watch(
@@ -221,6 +223,10 @@ export function createAdminApp(
     (signedIn, wasSignedIn) => {
       if (!signedIn) {
         bellNotifications.stopPolling()
+        if (wasSignedIn === true) {
+          bellNotifications.reset()
+          useMenuStore().stopPolling()
+        }
         return
       }
       // A login with no reload: the bootstrap's count was the guest's.

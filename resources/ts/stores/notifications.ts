@@ -63,6 +63,12 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
   let counted = false
 
   /**
+   * Bumped by reset(). An answer asked for before it belongs to the person who
+   * has left, and it is dropped instead of filling the list of the next one.
+   */
+  let session = 0
+
+  /**
    * The one way the count changes. `newest` are the latest notifications the
    * server sent, newest first; the first `added` of them are the new ones.
    */
@@ -98,6 +104,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
   }
 
   async function load(filter: NotificationFilter = 'all', page = 1): Promise<void> {
+    const asked = session
     loading.value = true
     try {
       const client = getAdminClient()
@@ -105,6 +112,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
         data: NotificationItem[]
         meta: { page: number; per_page: number; total: number; last_page: number; unread_count: number }
       }>(`/notifications/list?type=${filter}&page=${page}`)
+      if (asked !== session) return
       items.value = result.data
       // Only the first page of "all" or "unread" is the newest notifications.
       const newest = page === 1 && filter !== 'read' ? result.data : null
@@ -117,7 +125,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
       }
       lastFilter.value = filter
     } finally {
-      loading.value = false
+      if (asked === session) loading.value = false
     }
   }
 
@@ -126,11 +134,13 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
    * the bell's badge.
    */
   async function loadUnread(): Promise<void> {
+    const asked = session
     const client = getAdminClient()
     const result = await client.get<{ count: number; data: NotificationItem[] }>(
       '/notifications/unread',
       { background: true },
     )
+    if (asked !== session) return
     setUnread(result.count, result.data)
     // The items are not replaced while another filter is open.
     if (lastFilter.value === 'unread') {
@@ -179,13 +189,14 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
   async function poll(): Promise<void> {
     // A slow answer must not stack the next request on top of it.
     if (polling) return
+    const asked = session
     polling = true
     try {
       await loadUnread()
     } catch {
       // A missed poll is not worth a message: the next one comes soon.
     } finally {
-      polling = false
+      if (asked === session) polling = false
     }
   }
 
@@ -226,6 +237,27 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
     onVisible = null
   }
 
+  /**
+   * Forgets the person who left: the list, the count, the filter, an open
+   * drawer and the poll. The panel calls it at the sign-out, so the next person
+   * in the same tab starts from nothing instead of seeing the last list until
+   * the first answer comes. Silent, like hydrate(): plugins learn about the
+   * sign-out from `auth:change`, and the first count of the next person is a
+   * starting point again.
+   */
+  function reset(): void {
+    session += 1
+    stopPolling()
+    polling = false
+    items.value = []
+    unreadCount.value = 0
+    meta.value = null
+    lastFilter.value = 'all'
+    isOpen.value = false
+    loading.value = false
+    counted = false
+  }
+
   return {
     items,
     unreadCount,
@@ -235,6 +267,7 @@ export const useNotificationsStore = defineStore('admin-notifications', () => {
     isOpen,
     hasUnread,
     hydrate,
+    reset,
     load,
     loadUnread,
     markAsRead,
