@@ -28,6 +28,7 @@ import {
   type FieldKind,
   type PageKind,
 } from './events'
+import { requestSearchOpen } from './shellRequests'
 
 /** The major version of the frontend API. A plugin written for another major is not installed. */
 export const ADMIN_FRONTEND_API = 1
@@ -55,6 +56,12 @@ export interface AdminPluginContext {
   readonly panel: string | null
   /** The panel's translator. A key with no translation gives `fallback` when one is passed. */
   t(key: string, fallback?: string): string
+  /**
+   * The ⌘K search. `open()` opens the palette as the shortcut does, and does
+   * nothing where there is no palette (the login page). It takes no text: a
+   * plugin cannot fill in the query.
+   */
+  readonly search: Readonly<{ open(): void }>
   /** A warning in the console, prefixed with the plugin's name. */
   warn(message: string): void
 }
@@ -162,6 +169,7 @@ export function installFrontendPlugins(options: InstallFrontendPluginsOptions): 
     },
     base: options.base,
     panel: options.bootstrap.panel ?? null,
+    search: Object.freeze({ open: requestSearchOpen }),
     t(key, fallback) {
       const i18n = useI18nStore()
       return i18n.has(key) || fallback === undefined ? i18n.t(key) : fallback

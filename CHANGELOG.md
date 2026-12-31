@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ctx.search.open()` for frontend plugins.** It opens the ⌘K palette as the
+  shortcut does, so a plugin can offer "Search" in its own menu without a
+  palette of its own. It takes no text, so a plugin cannot fill in the query,
+  and does nothing where the panel has no palette. The frontend API major stays
+  1: a member was added. A plugin that must also run on an older panel checks
+  `ctx.search?.open` first.
+
 ## 1.85.1
 
 ### Fixed

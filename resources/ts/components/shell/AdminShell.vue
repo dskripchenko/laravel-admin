@@ -23,6 +23,7 @@ import AdminSidebar from './AdminSidebar.vue'
 import GlobalSearch from './GlobalSearch.vue'
 import AdminLinkDrawer from './AdminLinkDrawer.vue'
 import { useBreadcrumbs } from './breadcrumbs'
+import { onSearchRequest } from '../../plugins/shellRequests'
 import { useUserNavStore, type NavLink } from '../../stores/userNav'
 import { trSafe as tr } from '../../stores/i18n'
 
@@ -231,7 +232,8 @@ onBeforeUnmount(() => {
   drawerQuery?.removeEventListener('change', onDrawerQueryChange)
 })
 
-// ⌘K / Ctrl+K opens the search globally, from any focus.
+// ⌘K / Ctrl+K opens the search globally, from any focus. A frontend plugin
+// opens it through `ctx.search.open()`.
 const searchOpen = ref<boolean>(false)
 
 function onGlobalKeydown(e: KeyboardEvent): void {
@@ -241,11 +243,18 @@ function onGlobalKeydown(e: KeyboardEvent): void {
   }
 }
 
+let stopSearchRequests: (() => void) | null = null
+
 onMounted(() => {
   if (typeof window !== 'undefined') window.addEventListener('keydown', onGlobalKeydown)
+  stopSearchRequests = onSearchRequest(() => {
+    searchOpen.value = true
+  })
 })
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') window.removeEventListener('keydown', onGlobalKeydown)
+  stopSearchRequests?.()
+  stopSearchRequests = null
 })
 </script>
 

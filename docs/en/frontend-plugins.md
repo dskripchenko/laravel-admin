@@ -138,6 +138,7 @@ moment you use them, so they always show the present state.
 | `base` | The panel's mount path, `/admin` for instance. |
 | `panel` | The id of the panel, or `null`. |
 | `t(key, fallback?)` | The panel's translator. A key with no translation gives `fallback` when one is passed. |
+| `search.open()` | Opens the ⌘K palette, as the shortcut does. Does nothing where the panel has no palette (the login page). It takes no text: a plugin cannot fill in the query. |
 | `warn(message)` | A console warning prefixed with the plugin's name. |
 
 ### `ctx.config` follows the person
