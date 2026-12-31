@@ -157,6 +157,7 @@ export type {
   AdminEvents,
   PageKind,
   RequestErrorKind,
+  RequestTiming,
   FieldKind,
   NotificationLevel,
   StatusLevel,

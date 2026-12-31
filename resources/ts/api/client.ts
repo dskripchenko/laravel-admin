@@ -26,7 +26,8 @@ import {
   UnauthenticatedError,
   ValidationError,
 } from './errors'
-import { emitAdminEvent, type RequestErrorKind } from '../plugins/events'
+import { emitAdminEvent, type RequestErrorKind, type RequestTiming } from '../plugins/events'
+import { serverTimingOf } from './serverTiming'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -89,7 +90,7 @@ export function createAdminClient(opts: ClientOptions): AdminClient {
   // stale token gives a 419 on setTheme, setLocale and any POST after a
   // client-side login without a reload.
   // The requests in flight, by X-Request-Id, for the request:* events.
-  const inflight = new Map<string, { id: number; startedAt: number }>()
+  const inflight = new Map<string, { id: number; startedAt: number; timing?: RequestTiming }>()
   let lastId = 0
 
   instance.interceptors.request.use((config) => {
@@ -108,9 +109,20 @@ export function createAdminClient(opts: ClientOptions): AdminClient {
     return config
   })
 
+  // The server's own time from the Server-Timing header, kept until the
+  // request ends: the error that the callers get has no headers any more.
+  const noteTiming = (requestHeaders: unknown, responseHeaders: unknown): void => {
+    const requestId = requestIdOf(requestHeaders)
+    const started = requestId === null ? undefined : inflight.get(requestId)
+    if (started === undefined) return
+    const timing = serverTimingOf(responseHeaders)
+    if (timing !== undefined) started.timing = timing
+  }
+
   // The response interceptor: unwrap the envelope, throw the right error.
   instance.interceptors.response.use(
     (response) => {
+      noteTiming(response.config?.headers, response.headers)
       const env = response.data as ApiEnvelope
       if (env && typeof env === 'object' && 'success' in env) {
         if (isSuccess(env)) {
@@ -126,6 +138,7 @@ export function createAdminClient(opts: ClientOptions): AdminClient {
     },
     (error: AxiosError<ErrorEnvelope>) => {
       if (error.response) {
+        noteTiming(error.config?.headers, error.response.headers)
         const status = error.response.status
         const payload =
           error.response.data?.payload ?? {
@@ -153,8 +166,9 @@ export function createAdminClient(opts: ClientOptions): AdminClient {
     if (requestId === null || started === undefined) return
     inflight.delete(requestId)
     const ms = Math.max(0, Date.now() - started.startedAt)
-    if (error === undefined) emitAdminEvent('request:end', { id: started.id, ms, ok: true })
-    else emitAdminEvent('request:end', { id: started.id, ms, ok: false, error: errorKindOf(error) })
+    const timing = started.timing === undefined ? {} : { timing: started.timing }
+    if (error === undefined) emitAdminEvent('request:end', { id: started.id, ms, ok: true, ...timing })
+    else emitAdminEvent('request:end', { id: started.id, ms, ok: false, error: errorKindOf(error), ...timing })
   }
   instance.interceptors.response.use(
     (response) => {

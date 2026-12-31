@@ -201,7 +201,13 @@ describe('AdminClient: request events', () => {
   let client: ReturnType<typeof createAdminClient>
   let mock: MockAdapter
   const starts: Array<{ id: number; background: boolean }> = []
-  const ends: Array<{ id: number; ms: number; ok: boolean; error?: string }> = []
+  const ends: Array<{
+    id: number
+    ms: number
+    ok: boolean
+    error?: string
+    timing?: { total: number; db?: number; dbCount?: number; http?: number }
+  }> = []
 
   beforeEach(() => {
     starts.length = 0
@@ -258,4 +264,81 @@ describe('AdminClient: request events', () => {
 
     expect(ends[0]).toMatchObject({ ok: false, error: 'network' })
   })
-})
+
+  describe('timing', () => {
+    const timingHeader = 'app;dur=412.34, db;desc="db x5";dur=120.5, http;dur=80'
+
+    it('carries the numbers of the Server-Timing header of a successful answer', async () => {
+      mock.onGet('/slow').reply(200, { success: true, payload: {} }, { 'server-timing': timingHeader })
+
+      await client.get('/slow')
+
+      expect(ends[0]).toMatchObject({ ok: true, timing: { total: 412.3, db: 120.5, dbCount: 5, http: 80 } })
+    })
+
+    it('carries only the total when the header has the application metric alone', async () => {
+      mock.onGet('/guest').reply(200, { success: true, payload: {} }, { 'server-timing': 'app;dur=250.0' })
+
+      await client.get('/guest')
+
+      expect(ends[0]!.timing).toEqual({ total: 250 })
+    })
+
+    it('has no timing field when the answer has no header', async () => {
+      mock.onGet('/plain').reply(200, { success: true, payload: {} })
+
+      await client.get('/plain')
+
+      expect(ends[0]).not.toHaveProperty('timing')
+    })
+
+    it('has no timing field when the header has no application metric', async () => {
+      mock.onGet('/odd').reply(200, { success: true, payload: {} }, { 'server-timing': 'cache;dur=5' })
+
+      await client.get('/odd')
+
+      expect(ends[0]).not.toHaveProperty('timing')
+    })
+
+    it('carries the numbers of a failed answer as well', async () => {
+      mock
+        .onGet('/boom')
+        .reply(500, { success: false, payload: { errorKey: 'x', message: 'x', messages: {} } }, { 'server-timing': timingHeader })
+
+      await expect(client.get('/boom')).rejects.toBeDefined()
+
+      expect(ends[0]).toMatchObject({ ok: false, error: 'server', timing: { total: 412.3 } })
+    })
+
+    it('carries the numbers of an answer the server refused with success: false', async () => {
+      mock
+        .onGet('/refused')
+        .reply(200, { success: false, payload: { errorKey: 'x', message: 'x', messages: {} } }, { 'server-timing': 'app;dur=30' })
+
+      await expect(client.get('/refused')).rejects.toBeDefined()
+
+      expect(ends[0]).toMatchObject({ ok: false, timing: { total: 30 } })
+    })
+
+    it('does not take the header of one request for another', async () => {
+      mock.onGet('/first').reply(200, { success: true, payload: {} }, { 'server-timing': 'app;dur=500' })
+      mock.onGet('/second').reply(200, { success: true, payload: {} })
+
+      await client.get('/first')
+      await client.get('/second')
+
+      expect(ends[0]!.timing).toEqual({ total: 500 })
+      expect(ends[1]).not.toHaveProperty('timing')
+    })
+
+    it('puts nothing but numbers into the event', async () => {
+      mock
+        .onGet('/dirty')
+        .reply(200, { success: true, payload: {} }, { 'server-timing': 'app;desc="/admin/users?q=secret";dur=40, db;desc="select secret x2";dur=9' })
+
+      await client.get('/dirty')
+
+      expect(JSON.stringify(ends[0])).not.toContain('secret')
+      expect(Object.values(ends[0]!.timing ?? {}).every((v) => typeof v === 'number')).toBe(true)
+    })
+  })})

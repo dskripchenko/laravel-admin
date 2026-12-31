@@ -171,7 +171,7 @@ of them, for a logger.
 | `navigation:end` | none | A navigation ends. |
 | `page:enter` | `{ kind }` | A page of that kind is shown (the values of `ctx.page`). |
 | `request:start` | `{ id, background }` | A request to the panel's API starts. `background` marks the panel's own polling: the status indicators, the auto-refresh of the dashboard, the unread count of the bell, the menu counters and the bootstrap read. |
-| `request:end` | `{ id, ms, ok, error? }` | It ends. `error` is `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` or `server`. |
+| `request:end` | `{ id, ms, ok, error?, timing? }` | It ends. `error` is `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` or `server`. `timing` is the server's own time, see below. |
 | `toast` | `{ level }` | A toast appears: `success`, `error`, `warning` or `info`. |
 | `download:start` | none | The panel starts fetching a file from the server to save it (the export of a resource list). |
 | `download:end` | `{ ok }` | The file is saved, or the attempt failed. |
@@ -205,6 +205,18 @@ indicator: they stay with the panel. The bell is polled every
 the tab is visible, so `notifications:change` follows what arrives while a
 person works. `import:progress` covers the panel's own import: a host that
 intercepts `@import` and runs a wizard of its own sends no such events.
+
+`timing` of `request:end` is read from the `Server-Timing` header of the answer
+(the `laravel-telemetry` package writes it). It is `{ total, db?, dbCount?, http? }`
+in milliseconds to a tenth: `total` is the application's time (the `app`
+metric), `db` the database time with `dbCount` queries, `http` the time of the
+HTTP calls the server made. When `timing` is there, `total` is there; the rest
+are there only if the server sent them, and a guest, or a server in the `total`
+mode, gets `total` alone. An answer without the header, or without the `app`
+metric, has no `timing`. Any other metric and any description text is dropped,
+so the field carries numbers and nothing else. A header longer than 2000
+characters is not read. A failed answer carries `timing` too, when it has the
+header.
 
 The bus is narrow on purpose:
 

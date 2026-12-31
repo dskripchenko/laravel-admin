@@ -185,7 +185,7 @@ alle, etwa für einen Logger.
 | `navigation:end` | keine | Eine Navigation endet. |
 | `page:enter` | `{ kind }` | Eine Seite dieser Art wird gezeigt (die Werte von `ctx.page`). |
 | `request:start` | `{ id, background }` | Eine Anfrage an die API des Panels beginnt. `background` kennzeichnet das eigene Polling des Panels: die Statusanzeigen, die automatische Aktualisierung des Dashboards, die Zahl der ungelesenen Meldungen an der Glocke, die Menüzähler und das Lesen von bootstrap. |
-| `request:end` | `{ id, ms, ok, error? }` | Sie endet. `error` ist `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` oder `server`. |
+| `request:end` | `{ id, ms, ok, error?, timing? }` | Sie endet. `error` ist `network`, `unauthenticated`, `forbidden`, `notFound`, `validation` oder `server`. `timing` ist die eigene Zeit des Servers, siehe unten. |
 | `toast` | `{ level }` | Ein Toast erscheint: `success`, `error`, `warning` oder `info`. |
 | `download:start` | keine | Das Panel beginnt, eine Datei vom Server abzuholen, um sie zu speichern (der Export einer Ressourcenliste). |
 | `download:end` | `{ ok }` | Die Datei ist gespeichert, oder der Versuch ist gescheitert. |
@@ -219,6 +219,18 @@ Tab alle `admin.navigation.poll_interval` Sekunden abgefragt (standardmäßig 60
 während eine Person arbeitet. `import:progress` betrifft den eigenen Import des
 Panels: Ein Host, der `@import` abfängt und einen eigenen Assistenten führt,
 sendet diese Events nicht.
+
+`timing` bei `request:end` wird aus dem Header `Server-Timing` der Antwort gelesen
+(das Paket `laravel-telemetry` schreibt ihn). Es ist `{ total, db?, dbCount?, http? }`
+in Millisekunden auf eine Zehntel genau: `total` ist die Zeit der Anwendung (die
+Metrik `app`), `db` die Datenbankzeit, `dbCount` die Zahl ihrer Abfragen, `http`
+die Zeit der HTTP-Aufrufe, die der Server gemacht hat. Ist `timing` da, ist auch
+`total` da; der Rest nur, wenn der Server ihn gesendet hat, und ein Gast oder ein
+Server im Modus `total` bekommt nur `total`. Eine Antwort ohne den Header oder
+ohne die Metrik `app` hat kein `timing`. Jede andere Metrik und jeder
+Beschreibungstext wird verworfen, das Feld trägt also nur Zahlen. Ein Header über
+2000 Zeichen wird nicht gelesen. Auch eine fehlgeschlagene Antwort trägt `timing`,
+wenn sie den Header hat.
 
 Der Bus ist mit Absicht schmal:
 
