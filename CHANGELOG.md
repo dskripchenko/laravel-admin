@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.86.0
+
 ### Added
 
 - **`ctx.search.open()` for frontend plugins.** It opens the ⌘K palette as the
