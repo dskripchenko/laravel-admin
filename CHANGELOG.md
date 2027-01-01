@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.89.1
+
 ### Fixed
 
 - **The reference no longer lists the screen's machinery as commands.** The
