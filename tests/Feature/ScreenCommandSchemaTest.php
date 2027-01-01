@@ -88,6 +88,16 @@ it('leaves out the methods that are not commands', function (): void {
     expect($names)->not->toContain('__construct', 'layout', 'query', 'slug', 'reservedMethods', 'isCallableMethod');
 });
 
+it('leaves out what the framework\'s base classes declare', function (): void {
+    $contact = array_keys(ScreenCommandSchema::commands(TestContactScreen::class));
+    $dashboard = array_keys(ScreenCommandSchema::commands(TestDashboard::class));
+
+    expect($contact)->not->toContain('saveMethod')
+        ->and($dashboard)->toBe([])
+        ->and(ScreenCommandSchema::undeclared(TestDashboard::class))->toBe([])
+        ->and((new TestDashboard)->isCallableMethod('period'))->toBeTrue();
+});
+
 it('describes only runMethod per screen', function (): void {
     $spec = json_decode(json_encode(AdminApi::getOpenApiConfig('admin'), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
     $slug = TestContactScreen::slug();

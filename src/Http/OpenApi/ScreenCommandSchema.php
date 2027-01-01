@@ -9,6 +9,7 @@ use Dskripchenko\LaravelApi\Operations\Doc\DocLine;
 use Dskripchenko\LaravelApi\Operations\Doc\OperationDocParser;
 use Dskripchenko\LaravelApi\Operations\Schema\FieldSchemas;
 use ReflectionClass;
+use ReflectionException;
 use ReflectionMethod;
 
 /**
@@ -30,7 +31,13 @@ final class ScreenCommandSchema
 {
     /**
      * The public, non-static methods of the screen that `runMethod` may call,
-     * by name.
+     * by name, without the ones the framework's own base classes declare.
+     *
+     * `runMethod` accepts any public method that is not reserved, so
+     * `saveMethod`, and `period` or `widgets` of a dashboard, answer as well. They
+     * are the screen's machinery, not its commands, and the reference leaves them
+     * out, the ones a screen implements or overrides included. A method the
+     * screen adds itself stays.
      *
      * @param  class-string<Screen>  $class
      * @return array<string, ReflectionMethod>
@@ -42,7 +49,7 @@ final class ScreenCommandSchema
 
         foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             $name = $method->getName();
-            if ($method->isStatic() || $method->isAbstract() || str_starts_with($name, '__') || in_array($name, $reserved, true)) {
+            if ($method->isStatic() || $method->isAbstract() || str_starts_with($name, '__') || in_array($name, $reserved, true) || self::isFrameworkMachinery($method)) {
                 continue;
             }
             $commands[$name] = $method;
@@ -51,6 +58,26 @@ final class ScreenCommandSchema
         ksort($commands);
 
         return $commands;
+    }
+
+    /**
+     * Whether the method comes from an abstract class of this package (`Screen`,
+     * `DashboardScreen`) and a screen merely inherits or implements it: it is
+     * the method that first declares it, at the root of its prototypes, that counts.
+     */
+    private static function isFrameworkMachinery(ReflectionMethod $method): bool
+    {
+        $root = $method;
+        while (true) {
+            try {
+                $root = $root->getPrototype();
+            } catch (ReflectionException) {
+                break;
+            }
+        }
+        $origin = $root->getDeclaringClass();
+
+        return ($origin->isAbstract() || $origin->isInterface()) && str_starts_with($origin->getName(), 'Dskripchenko\\LaravelAdmin\\');
     }
 
     /**

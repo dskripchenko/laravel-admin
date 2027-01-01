@@ -159,6 +159,7 @@ public function addComment(array $state): array
 
 - `@input` 给出 `payload` 的键，也就是方法作为第一个参数收到的状态。`?` 表示可选键，描述以 `[a, b]` 结尾则表示允许值的列表。
 - 按钮自身参数（第二个参数，请求体中的 `params`）的键带前缀 `params.`。
+- 参考文档不列出框架自身基类声明的方法，例如 `saveMethod`，或仪表盘的 `period` 和 `widgets`：`runMethod` 仍会响应它们，但它们属于屏幕的内部机制，而不是命令。
 - 第一段是参考文档中该命令的摘要。既没有摘要也没有 `@input` 行的命令视为未声明：`ScreenCommandSchema::undeclared(MyScreen::class)` 会列出它们，包可以在测试中断言该列表为空。
 
 ## Listener

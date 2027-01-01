@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The reference no longer lists the screen's machinery as commands.** The
+  request schema of `runMethod` named `saveMethod` for every screen, and the
+  `period`, `withPeriod` and `widgets` of a dashboard, because `runMethod`
+  answers any public method that is not reserved. `ScreenCommandSchema::commands()`
+  now leaves out the methods the framework's abstract classes (`Screen`,
+  `DashboardScreen`) declare, the ones a screen implements or overrides
+  included, so `undeclared()` of a dashboard is empty. What `runMethod` accepts
+  does not change.
 ## 1.89.0
 
 ### Added
