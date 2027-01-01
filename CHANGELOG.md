@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.89.0
+
 ### Added
 
 - **The commands of a screen are described in the API reference.** `runMethod`
