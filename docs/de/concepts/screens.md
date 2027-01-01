@@ -165,6 +165,7 @@ public function addComment(array $state): array
 
 - `@input` nennt die Schlüssel von `payload`, dem Zustand, den die Methode als erstes Argument erhält. `?` markiert einen optionalen Schlüssel, und eine Beschreibung, die auf `[a, b]` endet, ist eine Liste erlaubter Werte.
 - Ein Schlüssel der eigenen Parameter des Buttons (das zweite Argument, `params` im Body) trägt das Präfix `params.`.
+- Die Referenz lässt aus, was die Basisklassen des Frameworks selbst deklarieren, etwa `saveMethod` oder `period` und `widgets` eines Dashboards: `runMethod` beantwortet sie weiterhin, aber sie sind Mechanik des Screens, keine Befehle.
 - Der erste Absatz ist die Kurzbeschreibung des Befehls in der Referenz. Ein Befehl ohne Kurzbeschreibung und ohne `@input`-Zeile gilt als nicht deklariert: `ScreenCommandSchema::undeclared(MyScreen::class)` listet sie auf, sodass ein Paket in seinen Tests prüfen kann, dass die Liste leer ist.
 
 ## Listener

@@ -212,6 +212,7 @@ public function addComment(array $state): array
 
 - `@input` names the keys of `payload`, the state the method receives as its first argument. `?` marks an optional key, and a description that ends in `[a, b]` is a list of allowed values.
 - A key of the button's own parameters (the second argument, `params` in the body) carries the prefix `params.`.
+- The reference leaves out what the framework's own base classes declare, such as `saveMethod` or the `period` and `widgets` of a dashboard: `runMethod` still answers them, but they are machinery, not commands.
 - The first paragraph is the command's summary in the reference. A command with neither a summary nor an `@input` line is undeclared: `ScreenCommandSchema::undeclared(MyScreen::class)` lists them, so a package can assert in its tests that the list is empty.
 
 ## Listeners
