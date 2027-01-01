@@ -141,6 +141,26 @@ public function send(array $state): array { ... }
 （`Dskripchenko\LaravelAdmin\Resource\ActionFailedException`）：返回 422，
 带有 `errorKey: action_failed` 及其消息，面板会将其显示为错误。
 
+### 描述命令
+
+`/api/doc` 中的参考文档会列出每个屏幕的命令：`method` 是该屏幕的某个公开方法，请求模式中每个命令都有自己的条目。命令读取什么，写在它的 docblock 里：
+
+```php
+/**
+ * 给页面添加评论。
+ *
+ * @input string $body 正文，1 到 2000 个字符
+ * @input integer ?$parent_id 所回复的评论
+ * @input string ?$kind 类型 [note, question]
+ * @input integer ?$params.line 被按下按钮所在的行
+ */
+public function addComment(array $state): array
+```
+
+- `@input` 给出 `payload` 的键，也就是方法作为第一个参数收到的状态。`?` 表示可选键，描述以 `[a, b]` 结尾则表示允许值的列表。
+- 按钮自身参数（第二个参数，请求体中的 `params`）的键带前缀 `params.`。
+- 第一段是参考文档中该命令的摘要。既没有摘要也没有 `@input` 行的命令视为未声明：`ScreenCommandSchema::undeclared(MyScreen::class)` 会列出它们，包可以在测试中断言该列表为空。
+
 ## Listener
 
 `Layout::listener([...])->listen([...])->handler('method')` 让 Screen

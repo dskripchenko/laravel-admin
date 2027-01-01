@@ -133,3 +133,13 @@ $this->getJson('/api/admin/reports/summary')->assertOk();
 ```
 
 Reset it again in `afterEach`, so the next test does not inherit the plugin.
+
+## 5. What stays outside
+
+An action answers at `/api/admin/{key}/{action}` with the JSON envelope, in the panel's session. Three kinds of routes do not fit that, and a package serves them with routes of its own:
+
+- **A path that carries a value**, like `/boards/{id}/snapshot`. The API has no path parameters: name the value in the body instead. `Layout::board()->params(['board' => 42])` does that for the board client.
+- **A public file that is cached** and that no session may touch, such as the mascot's pack (`/api/admin/mascot/pack/{id}/{hash}`).
+- **A redirect of the browser or a call from outside**: a sign-in through an identity provider, a webhook.
+
+Such a route is listed, with the reason, in the documentation of the package that serves it. Everything else a package adds to the panel goes through `apiControllers()`, so it appears in the reference and in `api:lint`.

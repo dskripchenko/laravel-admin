@@ -144,3 +144,13 @@ $this->getJson('/api/admin/reports/summary')->assertOk();
 
 Setzen Sie ihn in `afterEach` noch einmal zurück, damit der nächste Test das
 Plugin nicht erbt.
+
+## 5. Was draußen bleibt
+
+Eine Aktion antwortet unter `/api/admin/{key}/{action}` mit dem JSON-Umschlag, in der Sitzung des Panels. Drei Arten von Routen passen dazu nicht, und ein Paket bedient sie mit eigenen Routen:
+
+- **Ein Pfad, der einen Wert trägt**, etwa `/boards/{id}/snapshot`. Die API kennt keine Pfadparameter: Der Wert wird stattdessen im Body genannt. `Layout::board()->params(['board' => 42])` tut das für den Board-Client.
+- **Eine öffentliche, gecachte Datei**, die keine Sitzung berühren darf, etwa das Pack des Maskottchens (`/api/admin/mascot/pack/{id}/{hash}`).
+- **Eine Weiterleitung des Browsers oder ein Aufruf von außen**: eine Anmeldung über einen Identity Provider, ein Webhook.
+
+Eine solche Route steht mit ihrem Grund in der Dokumentation des Pakets, das sie bedient. Alles andere, was ein Paket dem Panel hinzufügt, läuft über `apiControllers()`, damit es in der Referenz und in `api:lint` erscheint.

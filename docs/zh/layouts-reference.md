@@ -811,6 +811,7 @@ Layout::board()
 | 方法 | 作用 |
 |---|---|
 | `endpoint(string $path)` | 白板的 API 路径，相对于面板的 API 客户端（`/boards/42`）；必填 |
+| `params(array $params)` | 客户端加到每个发往 endpoint 的请求体中的字段，用于在请求体中指明白板的 API：`->endpoint('/board_sync')->params(['board' => 42])` |
 | `user(array $user)` | 谁在编辑：`id`、`name`、`color`，在光标旁显示给其他人 |
 | `realtime(?array $realtime)` | `['ticketUrl' => …, 'channel' => …]`：服务器发布变更所用的 laravel-realtime 频道；`null` 表示轮询 |
 | `pollInterval(int $ms)` | 无 realtime 时轮询他人变更的间隔，至少 250 毫秒；默认 1500 |

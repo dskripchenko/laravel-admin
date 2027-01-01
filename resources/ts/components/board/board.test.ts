@@ -41,6 +41,25 @@ afterEach(() => {
 })
 
 describe('adminBoardProvider', () => {
+  it('adds params to the body of every request, beside the request\'s own fields', async () => {
+    mock.onPost('/board_sync/snapshot').reply(...ok(SNAPSHOT))
+    mock.onPost('/board_sync/batches').reply(...ok({ seq: 6 }))
+    mock.onPost('/board_sync/poll').reply(...ok({ batches: [] }))
+    mock.onPost('/board_sync/presence').reply(...ok({ presence: [] }))
+    const p = createAdminBoardProvider({ endpoint: '/board_sync', params: { board: 7 }, pollInterval: 1000 })
+    await p.load()
+    p.send({ client: 'me', cseq: 1, ops: [] })
+    await vi.advanceTimersByTimeAsync(1100)
+    p.presence!.send({ client: 'me', cursor: { x: 1, y: 1 } })
+    await vi.advanceTimersByTimeAsync(200)
+
+    expect(posts('/board_sync/snapshot')).toEqual([{ board: 7 }])
+    expect(posts('/board_sync/batches')).toEqual([{ board: 7, client: 'me', cseq: 1, ops: [] }])
+    expect(posts('/board_sync/poll')[0]).toEqual({ board: 7, after: 5 })
+    expect(posts('/board_sync/presence')).toEqual([{ board: 7, client: 'me', cursor: { x: 1, y: 1 } }])
+    p.close!()
+  })
+
   it('loads the snapshot through the panel client and reports online', async () => {
     const p = createAdminBoardProvider({ endpoint: '/boards/1' })
     const statuses: string[] = []

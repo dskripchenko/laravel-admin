@@ -33,6 +33,9 @@ final class Board extends Layout
 
     private ?string $endpoint = null;
 
+    /** @var array<string, string|int|float|bool|null> */
+    private array $params = [];
+
     private bool $readonly = false;
 
     /** @var array{id: ?string, name: ?string, color: ?string}|null */
@@ -57,6 +60,22 @@ final class Board extends Layout
     public function endpoint(string $endpoint): self
     {
         $this->endpoint = self::checkEndpoint($endpoint, 'Layout::board()');
+
+        return $this;
+    }
+
+    /**
+     * Fields the client adds to the body of every request it makes to the
+     * endpoint: `->endpoint('/board_sync')->params(['board' => 42])` posts
+     * `{"board": 42}` to `/board_sync/snapshot`, and the same to `batches`,
+     * `poll` and `presence`, beside their own fields. For an API that names
+     * the board in the body rather than in the path.
+     *
+     * @param  array<string, string|int|float|bool|null>  $params
+     */
+    public function params(array $params): self
+    {
+        $this->params = self::normalizeParams($params, 'Layout::board()');
 
         return $this;
     }
@@ -130,6 +149,9 @@ final class Board extends Layout
         // Addresses, a channel and a person's name: added after the props are
         // localized, as Flow adds its model, so nothing here is translated.
         $array['endpoint'] = $this->endpoint;
+        if ($this->params !== []) {
+            $array['params'] = $this->params;
+        }
         $array['readonly'] = $this->readonly;
         $array['user'] = $this->user;
         $array['realtime'] = $this->realtime;
@@ -147,6 +169,23 @@ final class Board extends Layout
         }
 
         return $endpoint;
+    }
+
+    /**
+     * @internal
+     *
+     * @param  array<array-key, mixed>  $params
+     * @return array<string, string|int|float|bool|null>
+     */
+    public static function normalizeParams(array $params, string $where): array
+    {
+        foreach ($params as $key => $value) {
+            if (! is_string($key) || $key === '' || ! (is_scalar($value) || $value === null)) {
+                throw new InvalidArgumentException("{$where}->params() takes a map from a name to a string, a number, a boolean or null");
+            }
+        }
+
+        return $params;
     }
 
     /** @internal */

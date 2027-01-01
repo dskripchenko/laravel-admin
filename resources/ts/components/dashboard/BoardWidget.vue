@@ -12,12 +12,14 @@ defineOptions({ inheritAttrs: false })
 withDefaults(defineProps<{
   title?: string | null
   endpoint: string
+  params?: Record<string, string | number | boolean | null> | null
   readonly?: boolean
   user?: { id?: string | null; name?: string | null; color?: string | null } | null
   realtime?: { ticketUrl: string; channel: string } | null
   pollInterval?: number
 }>(), {
   title: null,
+  params: null,
   readonly: false,
   user: null,
   realtime: null,
@@ -29,6 +31,7 @@ withDefaults(defineProps<{
   <WidgetFrame kind="board" :title="title">
     <BoardLayout
       :endpoint="endpoint"
+      :params="params"
       :readonly="readonly"
       :user="user"
       :realtime="realtime"

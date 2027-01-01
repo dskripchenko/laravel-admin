@@ -24,6 +24,9 @@ class BoardWidget extends Widget
 
     private ?string $endpoint = null;
 
+    /** @var array<string, string|int|float|bool|null> */
+    private array $params = [];
+
     private bool $readonly = false;
 
     /** @var array{id: ?string, name: ?string, color: ?string}|null */
@@ -43,6 +46,18 @@ class BoardWidget extends Widget
     public function endpoint(string $endpoint): static
     {
         $this->endpoint = Board::checkEndpoint($endpoint, 'BoardWidget');
+
+        return $this;
+    }
+
+    /**
+     * Fields added to the body of every request to the endpoint, see Layout\Board::params().
+     *
+     * @param  array<string, string|int|float|bool|null>  $params
+     */
+    public function params(array $params): static
+    {
+        $this->params = Board::normalizeParams($params, 'BoardWidget');
 
         return $this;
     }
@@ -88,6 +103,7 @@ class BoardWidget extends Widget
 
         return [
             'endpoint' => $this->endpoint,
+            ...($this->params === [] ? [] : ['params' => $this->params]),
             'readonly' => $this->readonly,
             'user' => $this->user,
             'realtime' => $this->realtime,

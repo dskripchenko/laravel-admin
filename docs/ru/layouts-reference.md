@@ -988,6 +988,7 @@ Layout::board()
 | Метод | Действие |
 |---|---|
 | `endpoint(string $path)` | Путь API доски относительно API-клиента панели (`/boards/42`); обязателен |
+| `params(array $params)` | Поля, которые клиент добавляет в тело каждого запроса к endpoint, для API, где доска названа в теле: `->endpoint('/board_sync')->params(['board' => 42])` |
 | `user(array $user)` | Кто редактирует: `id`, `name`, `color` — видно остальным рядом с курсором |
 | `realtime(?array $realtime)` | `['ticketUrl' => …, 'channel' => …]`: канал laravel-realtime, куда сервер публикует изменения; `null` — опрос |
 | `pollInterval(int $ms)` | Как часто без realtime опрашиваются чужие изменения, не меньше 250 мс; по умолчанию 1500 |

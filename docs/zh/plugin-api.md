@@ -128,3 +128,13 @@ $this->getJson('/api/admin/reports/summary')->assertOk();
 ```
 
 请在 `afterEach` 中再重置一次，避免下一个测试继承该插件。
+
+## 5. 留在 API 之外的部分
+
+操作在 `/api/admin/{key}/{action}` 回应 JSON 信封，并处于面板的会话中。有三类路由不适合这种方式，包用自己的路由来提供：
+
+- **路径中带值的路由**，例如 `/boards/{id}/snapshot`。API 没有路径参数：改为在请求体中给出该值。`Layout::board()->params(['board' => 42])` 为白板客户端做的正是这件事。
+- **被缓存的公开文件**，不应接触任何会话，例如吉祥物的资源包（`/api/admin/mascot/pack/{id}/{hash}`）。
+- **浏览器重定向或来自外部的调用**：通过身份提供方登录、Webhook。
+
+这类路由连同原因一起列在提供它的包的文档中。包添加到面板的其他一切都通过 `apiControllers()`，以便出现在参考文档和 `api:lint` 中。

@@ -147,6 +147,26 @@ die Feldfehler an. Eine inhaltliche Ablehnung ist eine
 (`Dskripchenko\LaravelAdmin\Resource\ActionFailedException`): ein 422 mit
 `errorKey: action_failed` und ihrer Meldung, die das Panel als Fehler anzeigt.
 
+### Einen Befehl beschreiben
+
+Die Referenz unter `/api/doc` führt die Befehle jedes Screens auf: `method` ist eine der öffentlichen Methoden des Screens, und jeder Befehl hat im Anfrageschema einen eigenen Eintrag. Was ein Befehl liest, steht in seinem Docblock:
+
+```php
+/**
+ * Fügt der Seite einen Kommentar hinzu.
+ *
+ * @input string $body Der Text, 1 bis 2000 Zeichen
+ * @input integer ?$parent_id Der Kommentar, auf den geantwortet wird
+ * @input string ?$kind Die Art [note, question]
+ * @input integer ?$params.line Die Zeile des gedrückten Buttons
+ */
+public function addComment(array $state): array
+```
+
+- `@input` nennt die Schlüssel von `payload`, dem Zustand, den die Methode als erstes Argument erhält. `?` markiert einen optionalen Schlüssel, und eine Beschreibung, die auf `[a, b]` endet, ist eine Liste erlaubter Werte.
+- Ein Schlüssel der eigenen Parameter des Buttons (das zweite Argument, `params` im Body) trägt das Präfix `params.`.
+- Der erste Absatz ist die Kurzbeschreibung des Befehls in der Referenz. Ein Befehl ohne Kurzbeschreibung und ohne `@input`-Zeile gilt als nicht deklariert: `ScreenCommandSchema::undeclared(MyScreen::class)` listet sie auf, sodass ein Paket in seinen Tests prüfen kann, dass die Liste leer ist.
+
 ## Listener
 
 `Layout::listener([...])->listen([...])->handler('method')` macht einen Teil

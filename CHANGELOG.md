@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The commands of a screen are described in the API reference.** `runMethod`
+  used to say only that `method` is a string. The request schema now lists the
+  screen's commands as the values of `method`, and gives each one an entry of
+  its own with what it reads: the `@input` lines of the command's docblock
+  (the keys of `payload`, and `params.` for the button's own parameters). A
+  command with neither a summary nor an `@input` line is undeclared;
+  `ScreenCommandSchema::undeclared(MyScreen::class)` lists them for a
+  package's tests. See [Screens](docs/en/concepts/screens.md#describing-a-command).
+- **`params` for the board layout and widget.** `Layout::board()->params([...])`
+  and `BoardWidget::params([...])` name fields the board client adds to the body
+  of every request it makes to the endpoint, so a board package can serve
+  `/board_sync/snapshot` and friends with the board named in the body, as the
+  panel's API takes its input, instead of a path that carries the id. A layout
+  without `params` works as before. Documented in [Plugin API](docs/en/plugin-api.md#5-what-stays-outside).
+
 ## 1.88.0
 
 ### Changed

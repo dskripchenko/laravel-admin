@@ -194,6 +194,26 @@ will surface field errors. A refusal on the merits is an
 (`Dskripchenko\LaravelAdmin\Resource\ActionFailedException`): a 422 with
 `errorKey: action_failed` and its message, shown by the panel as an error.
 
+### Describing a command
+
+The reference at `/api/doc` lists the commands of each screen: `method` is one of the screen's public methods, and every command has an entry of its own in the request schema. A command says what it reads in its docblock:
+
+```php
+/**
+ * Adds a comment to the page.
+ *
+ * @input string $body The text, 1 to 2000 characters
+ * @input integer ?$parent_id The comment it answers
+ * @input string ?$kind The kind [note, question]
+ * @input integer ?$params.line The line of the button that was pressed
+ */
+public function addComment(array $state): array
+```
+
+- `@input` names the keys of `payload`, the state the method receives as its first argument. `?` marks an optional key, and a description that ends in `[a, b]` is a list of allowed values.
+- A key of the button's own parameters (the second argument, `params` in the body) carries the prefix `params.`.
+- The first paragraph is the command's summary in the reference. A command with neither a summary nor an `@input` line is undeclared: `ScreenCommandSchema::undeclared(MyScreen::class)` lists them, so a package can assert in its tests that the list is empty.
+
 ## Listeners
 
 `Layout::listener([...])->listen([...])->handler('method')` makes part of a
