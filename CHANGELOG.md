@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Keyboard focus is a soft glow instead of a solid outline.** The ring that
+  controls drew on Tab, including the teal frames around the sidebar brand,
+  inline-editable cells, image and video thumbnails and the block tree rows, is
+  now a halo in the focus colour with no line around it. It comes with
+  `@dskripchenko/ui` 1.72.0 (the `--uid-focus-glow` tokens), so the peer range
+  is now `^1.72.0`. The glow goes away after a pointer click as the ring did,
+  and forced-colors mode still paints a plain outline. The focused row of a
+  block tree used an invalid shadow value and drew nothing; it glows now too.
+  The prebuilt bundle in `public/` is rebuilt.
 ## 1.87.0
 
 ### Added

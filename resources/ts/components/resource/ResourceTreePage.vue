@@ -437,15 +437,14 @@ onMounted(load)
   min-height: 240px;
 }
 
-/* A tidier tree: the focus outline — a heavy teal frame — is removed,
-   выделение selected делаем неагрессивным — лёгкий бэкграунд + цветной
+/* A tidier tree: the focused row takes a light background on top of the kit's
+   soft glow, and the selection stays unaggressive: лёгкий бэкграунд + цветной
    акцент только на тексте/иконке, без border. `:deep()` нужен потому что
    стили scoped'нуты, а .uid-tree-* приходит из @dskripchenko/ui. */
 .admin-resource-tree-page :deep(.uid-tree-item__row) {
   border-radius: 6px;
 }
 .admin-resource-tree-page :deep(.uid-tree-item__row:focus-visible) {
-  outline: none;
   background: var(--uid-color-bg-subtle, rgba(0, 0, 0, 0.03));
 }
 .admin-resource-tree-page :deep(.uid-tree-item__row:hover) {

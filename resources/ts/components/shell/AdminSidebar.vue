@@ -273,8 +273,9 @@ const ready = computed(() => appReady.value || menu.isLoaded)
   background: var(--uid-color-surface-hover, rgba(0, 0, 0, 0.04));
 }
 .admin-sidebar-brand:focus-visible {
-  outline: 2px solid var(--uid-color-focus-ring, var(--uid-accent));
+  outline: 2px solid transparent;
   outline-offset: -2px;
+  box-shadow: var(--uid-focus-glow-inset);
 }
 .admin-sidebar-brand__logo {
   width: 28px;

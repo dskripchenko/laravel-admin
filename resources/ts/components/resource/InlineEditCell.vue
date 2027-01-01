@@ -247,8 +247,9 @@ const optionEntries = computed(() =>
   transition: background 120ms ease;
 }
 .admin-inline-edit--editable:focus-visible {
-  outline: 2px solid var(--uid-accent);
+  outline: 2px solid transparent;
   outline-offset: 1px;
+  box-shadow: var(--uid-focus-glow);
 }
 .admin-inline-edit--editable:hover {
   background: color-mix(in srgb, var(--uid-accent) 8%, transparent);
