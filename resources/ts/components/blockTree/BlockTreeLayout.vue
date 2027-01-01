@@ -423,7 +423,7 @@ const boxStyle = computed(() => ({ height: props.height ?? 'calc(100vh - 220px)'
   outline: none;
 }
 .admin-block-tree-node__row:hover { background: var(--uid-color-surface-hover, rgba(0, 0, 0, 0.04)); }
-.admin-block-tree-node__row:focus-visible { box-shadow: inset 0 0 0 2px var(--uid-focus-ring, #2f80ed); }
+.admin-block-tree-node__row:focus-visible { box-shadow: var(--uid-focus-glow-inset, inset 0 0 0 2px #2f80ed); }
 .admin-block-tree-node__row.is-selected { background: var(--uid-accent-subtle, rgba(47, 128, 237, 0.12)); }
 .admin-block-tree-node__row.is-dragging { opacity: 0.45; }
 .admin-block-tree-node__row.is-drop-before { border-top-color: var(--uid-accent, #2f80ed); }

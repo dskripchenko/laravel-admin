@@ -113,8 +113,9 @@ const zoomOpen = computed<boolean>({
   cursor: zoom-in;
 }
 .admin-infolist-image__item--zoom:focus-visible {
-  outline: 2px solid var(--uid-accent);
+  outline: 2px solid transparent;
   outline-offset: 2px;
+  box-shadow: var(--uid-focus-glow);
 }
 .admin-infolist-image__img {
   display: block;
