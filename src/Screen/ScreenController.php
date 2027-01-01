@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Dskripchenko\LaravelAdmin\Screen;
 
 use Dskripchenko\LaravelAdmin\Action\ActionLocator;
+use Dskripchenko\LaravelAdmin\Http\OpenApi\ScreenCommandSchema;
 use Dskripchenko\LaravelAdmin\I18n\Localize;
 use Dskripchenko\LaravelAdmin\Resource\ActionFailedException;
 use Dskripchenko\LaravelApi\Controllers\ApiController;
 use Dskripchenko\LaravelApi\Facades\ApiRequest;
+use Dskripchenko\LaravelApi\Services\OpenApi\OperationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -79,6 +82,7 @@ final class ScreenController extends ApiController
      * @input object ?$payload
      * @input array ?$parameters
      * @input object ?$params The parameters of the button that was pressed
+     * @input [operationSchema]
      *
      * @output object $payload
      *
@@ -333,6 +337,41 @@ final class ScreenController extends ApiController
         }
 
         return ['url' => $url, 'label' => (string) Localize::string($label)];
+    }
+
+    /**
+     * The input schema of one operation on one screen, for the spec.
+     *
+     * Not an action: laravel-api calls it while generating the OpenAPI
+     * document, once per route that names `@input [operationSchema]`, and the
+     * controller key is the screen's slug. Only `runMethod` depends on the
+     * screen: its commands come from the docblocks of the screen's methods.
+     *
+     * @return array<string, mixed>
+     */
+    public function operationSchema(OperationContext $operation): array
+    {
+        if ($operation->actionKey !== 'runMethod') {
+            return [];
+        }
+
+        $class = $this->registry->get($operation->controllerKey);
+        if ($class === null) {
+            return [];
+        }
+
+        // A screen whose class cannot be read keeps the generic input: one
+        // broken screen must not take the whole reference page down.
+        try {
+            return ScreenCommandSchema::forRunMethod($class);
+        } catch (\Throwable $e) {
+            Log::warning('Could not describe the commands of a screen for the OpenAPI spec', [
+                'screen' => $operation->controllerKey,
+                'exception' => $e,
+            ]);
+
+            return [];
+        }
     }
 
     private function currentScreen(): Screen|JsonResponse

@@ -27,6 +27,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
   endpoint: string
+  params?: Record<string, string | number | boolean | null> | null
   readonly?: boolean
   user?: { id?: string | null; name?: string | null; color?: string | null } | null
   realtime?: { ticketUrl: string; channel: string } | null
@@ -34,6 +35,7 @@ const props = withDefaults(defineProps<{
   title?: string | null
   height?: string | number | null
 }>(), {
+  params: null,
   readonly: false,
   user: null,
   realtime: null,
@@ -52,6 +54,7 @@ function connect(): void {
   provider.value?.close?.()
   provider.value = createAdminBoardProvider({
     endpoint: props.endpoint,
+    params: props.params,
     pollInterval: props.pollInterval,
     realtime: props.realtime,
     readonly: props.readonly,
@@ -63,7 +66,7 @@ function connect(): void {
   })
 }
 
-watch(() => [props.endpoint, props.realtime?.channel, props.readonly], () => {
+watch(() => [props.endpoint, JSON.stringify(props.params), props.realtime?.channel, props.readonly], () => {
   connect()
   generation.value++
 }, { immediate: true })

@@ -17,6 +17,9 @@
  *                    the others' list comes back in the answer and, with
  *                    realtime, as the channel's `presence` event
  *   - status         connecting / online / offline
+ *
+ * `params` are added to the body of every one of these requests, so a board
+ * package may serve `/board_sync` and name the board in the body.
  */
 import type { Batch, BoardProvider, ConnectionStatus, Presence, SeqBatch, Snapshot } from '@dskripchenko/board'
 import { ApiError } from '../../api/errors'
@@ -24,8 +27,10 @@ import { getAdminClient } from '../../stores/registry'
 import { loadRealtime, type RealtimeChannelLike, type RealtimeClientLike } from '../documents/loaders'
 
 export interface AdminBoardProviderOptions {
-  /** The board's API path, relative to the panel's client: '/boards/42'. */
+  /** The board's API path, relative to the panel's client: '/boards/42', or '/board_sync' with `params`. */
   endpoint: string
+  /** Fields added to the body of every request, for an API that names the board in the body. */
+  params?: Record<string, string | number | boolean | null> | null
   /** Ms between polls without realtime. */
   pollInterval?: number
   /** The laravel-realtime channel and ticket URL, or null to poll. */
@@ -56,6 +61,8 @@ function readCookie(name: string): string | null {
 export function createAdminBoardProvider(options: AdminBoardProviderOptions): BoardProvider {
   const client = getAdminClient()
   const base = options.endpoint.replace(/\/$/, '')
+  const extra = options.params ?? {}
+  const body = <T extends object>(own: T): T & typeof extra => ({ ...extra, ...own })
   const interval = Math.max(250, options.pollInterval ?? 1500)
   const batchListeners = new Set<(b: SeqBatch) => void>()
   const presenceListeners = new Set<(all: Presence[]) => void>()
@@ -102,7 +109,7 @@ export function createAdminBoardProvider(options: AdminBoardProviderOptions): Bo
     if (closed || stopped || polling) return
     polling = true
     try {
-      const res = await client.post<{ batches?: SeqBatch[] }>(`${base}/poll`, { after })
+      const res = await client.post<{ batches?: SeqBatch[] }>(`${base}/poll`, body({ after }))
       setStatus('online')
       deliver(res?.batches ?? [])
     } catch (error) {
@@ -194,7 +201,7 @@ export function createAdminBoardProvider(options: AdminBoardProviderOptions): Bo
     let backoff = 1000
     while (queue.length > 0 && !closed) {
       try {
-        await client.post(`${base}/batches`, queue[0])
+        await client.post(`${base}/batches`, body(queue[0]))
         queue.shift()
         backoff = 1000
         if (status !== 'online' && !following) setStatus('online')
@@ -219,7 +226,7 @@ export function createAdminBoardProvider(options: AdminBoardProviderOptions): Bo
   async function sendPresence(p: Presence): Promise<void> {
     lastPresence = Date.now()
     try {
-      const res = await client.post<{ presence?: Presence[] }>(`${base}/presence`, p)
+      const res = await client.post<{ presence?: Presence[] }>(`${base}/presence`, body(p))
       if (res?.presence) presenceListeners.forEach((l) => l(res.presence!))
     } catch {
       // Presence is best effort.
@@ -228,7 +235,7 @@ export function createAdminBoardProvider(options: AdminBoardProviderOptions): Bo
 
   return {
     async load(): Promise<Snapshot> {
-      const snap = await client.post<Snapshot>(`${base}/snapshot`, {})
+      const snap = await client.post<Snapshot>(`${base}/snapshot`, body({}))
       after = snap.seq
       setStatus('online')
       void follow()

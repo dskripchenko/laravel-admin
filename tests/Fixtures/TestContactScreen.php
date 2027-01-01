@@ -64,6 +64,13 @@ final class TestContactScreen extends Screen
     }
 
     /**
+     * Sends the message.
+     *
+     * @input string $email The address to answer
+     * @input string $message At least 3 characters
+     * @input string ?$topic The topic [general, billing]
+     * @input integer ?$params.ticket The ticket the button belongs to
+     *
      * @param  array<string, mixed>  $state
      * @return array<string, mixed>
      */

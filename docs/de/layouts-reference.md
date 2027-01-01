@@ -954,6 +954,7 @@ Layout::board()
 | Methode | Wirkung |
 |---|---|
 | `endpoint(string $path)` | Der API-Pfad des Boards, relativ zum API-Client des Panels (`/boards/42`); Pflicht |
+| `params(array $params)` | Felder, die der Client jeder Anfrage an den Endpoint im Body hinzufügt, für eine API, die das Board im Body nennt: `->endpoint('/board_sync')->params(['board' => 42])` |
 | `user(array $user)` | Wer bearbeitet: `id`, `name`, `color`, für die anderen neben dem Cursor sichtbar |
 | `realtime(?array $realtime)` | `['ticketUrl' => …, 'channel' => …]`: der laravel-realtime-Kanal, auf dem der Server Änderungen veröffentlicht; `null` fragt ab |
 | `pollInterval(int $ms)` | Wie oft ohne Realtime die Änderungen der anderen abgefragt werden, mindestens 250 ms; standardmäßig 1500 |

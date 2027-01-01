@@ -29,6 +29,25 @@ it('serializes the board contract props', function (): void {
     ]);
 });
 
+it('carries the params a client adds to every request, and nothing when there are none', function (): void {
+    $with = Layout::board()->endpoint('/board_sync')->params(['board' => 42, 'scope' => 'own'])->toArray();
+    $without = Layout::board()->endpoint('/boards/42')->toArray();
+
+    expect($with['endpoint'])->toBe('/board_sync')
+        ->and($with['params'])->toBe(['board' => 42, 'scope' => 'own'])
+        ->and($without)->not->toHaveKey('params');
+
+    $widget = BoardWidget::make()->endpoint('/board_sync')->params(['board' => 42])->data();
+    expect($widget['params'])->toBe(['board' => 42])
+        ->and(BoardWidget::make()->endpoint('/boards/42')->data())->not->toHaveKey('params');
+});
+
+it('refuses params that are not a map of scalars', function (): void {
+    expect(fn () => Layout::board()->params(['board' => [1]]))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => Layout::board()->params([7]))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => BoardWidget::make()->params(['' => 1]))->toThrow(InvalidArgumentException::class);
+});
+
 it('defaults to polling every 1.5 s, editable, without a user', function (): void {
     $array = Layout::board()->endpoint('/boards/1')->toArray();
 
