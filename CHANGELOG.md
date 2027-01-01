@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.88.0
+
 ### Changed
 
 - **Keyboard focus is a soft glow instead of a solid outline.** The ring that
