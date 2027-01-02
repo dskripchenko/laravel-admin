@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.90.0
+
 ### Added
 
 - **An app launcher in the top bar.** A button before the bell opens a side
