@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createRouter, createMemoryHistory } from 'vue-router'
 import { setActivePinia, createPinia } from 'pinia'
 import MockAdapter from 'axios-mock-adapter'
 import StatusIndicators from './StatusIndicators.vue'
@@ -8,13 +10,35 @@ import { createAdminClient } from '../../../api/client'
 import { useAuthStore } from '../../../stores/auth'
 import { adminEvents, clearAdminEvents, type AdminEventMap } from '../../../plugins/events'
 
-const global = { stubs: { RouterLink: RouterLinkStub } }
+const Stub = defineComponent({ name: 'Stub', render: () => h('div') })
+
+// `push` is spied on: an in-panel address must go through the router.
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/:rest(.*)*', component: Stub }],
+})
+const push = vi.fn().mockResolvedValue(undefined)
+router.push = push as unknown as typeof router.push
+
+const global = { plugins: [router] }
+
+type Wrapper = ReturnType<typeof mount>
+
+const button = (wrapper: Wrapper) => wrapper.find('[data-testid="status-button"]')
+const items = (wrapper: Wrapper) => wrapper.findAllComponents({ name: 'UidMenuItem' })
+
+async function openMenu(wrapper: Wrapper): Promise<void> {
+  await button(wrapper).trigger('click')
+  await flushPromises()
+}
 
 describe('StatusIndicators', () => {
   let mock: MockAdapter
 
   beforeEach(() => {
     sessionStorage.clear()
+    // restoreAllMocks below wipes what push answers with.
+    push.mockReset().mockResolvedValue(undefined)
     setActivePinia(createPinia())
     signIn()
     const client = createAdminClient({ baseURL: 'http://api.test' })
@@ -26,6 +50,7 @@ describe('StatusIndicators', () => {
     mock.reset()
     clearAdminClient()
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   function signIn(): void {
@@ -36,15 +61,61 @@ describe('StatusIndicators', () => {
     mock.onGet('/system/status').reply(200, { success: true, payload: { indicators } })
   }
 
-  it('draws an indicator that is not ok', async () => {
-    reply([{ key: 'admin.health', status: 'error', label: 'Проверки', detail: '2 из 5 не прошли' }])
+  it('draws one button, in the colour of the worst status, counting what is not ok', async () => {
+    reply([
+      { key: 'admin.jobs', status: 'warning', label: 'Упавшие задачи: 2' },
+      { key: 'admin.health', status: 'error', label: 'Проверки', detail: '2 из 5 не прошли' },
+      { key: 'admin.pulse', status: 'ok', label: 'Pulse' },
+    ])
     const wrapper = mount(StatusIndicators, { global })
     await flushPromises()
 
-    const item = wrapper.find('[data-testid="status-admin.health"]')
-    expect(item.exists()).toBe(true)
-    expect(item.attributes('data-status')).toBe('error')
-    expect(wrapper.text()).toContain('Проверки')
+    const btn = button(wrapper)
+    expect(btn.exists()).toBe(true)
+    expect(btn.attributes('data-status')).toBe('error')
+    // The one that is ok is not counted, and the bar holds nothing but this
+    // button and its number: the indicators themselves wait in the menu.
+    expect(btn.text()).toBe('2')
+    expect(btn.attributes('aria-label')).toContain('2')
+    wrapper.unmount()
+  })
+
+  it('lists what is not ok in the menu, the worst first', async () => {
+    reply([
+      { key: 'admin.jobs', status: 'warning', label: 'Упавшие задачи: 2' },
+      { key: 'admin.health', status: 'error', label: 'Проверки', detail: '2 из 5 не прошли' },
+      { key: 'admin.pulse', status: 'ok', label: 'Pulse' },
+    ])
+    const wrapper = mount(StatusIndicators, { global })
+    await flushPromises()
+    expect(items(wrapper)).toHaveLength(0)
+
+    await openMenu(wrapper)
+    const list = items(wrapper)
+    expect(list.map((i) => i.attributes('data-testid'))).toEqual(['status-admin.health', 'status-admin.jobs'])
+    expect(list[0]!.attributes('data-status')).toBe('error')
+    expect(list[0]!.text()).toContain('Проверки')
+    expect(list[0]!.text()).toContain('2 из 5 не прошли')
+    expect(list[1]!.attributes('data-status')).toBe('warning')
+    wrapper.unmount()
+  })
+
+  it('says the level in words as well as in colour', async () => {
+    reply([
+      { key: 'admin.health', status: 'error', label: 'Проверки', detail: '2 из 5 не прошли' },
+      { key: 'admin.jobs', status: 'warning', label: 'Упавшие задачи: 2' },
+      { key: 'admin.pulse', status: 'unknown', label: 'Pulse' },
+    ])
+    const wrapper = mount(StatusIndicators, { global })
+    await flushPromises()
+    await openMenu(wrapper)
+
+    expect(items(wrapper).map((i) => i.attributes('aria-label'))).toEqual([
+      'Ошибка, Проверки, 2 из 5 не прошли',
+      'Внимание, Упавшие задачи: 2',
+      'Нет данных, Pulse',
+    ])
+    wrapper.unmount()
   })
 
   it('stays silent when everything is ok', async () => {
@@ -52,29 +123,69 @@ describe('StatusIndicators', () => {
     const wrapper = mount(StatusIndicators, { global })
     await flushPromises()
 
-    // A green dot per plugin is decoration nobody reads — the header speaks
+    // A green dot per plugin is decoration nobody reads: the header speaks
     // only when something is off.
-    expect(wrapper.find('.admin-topbar__status').exists()).toBe(false)
+    expect(button(wrapper).exists()).toBe(false)
   })
 
-  it('routes an in-panel url through the router', async () => {
+  it('routes an in-panel url through the router and closes the menu', async () => {
     reply([{ key: 'admin.health', status: 'warning', label: 'Проверки', url: '/r/health' }])
     const wrapper = mount(StatusIndicators, { global })
     await flushPromises()
+    await openMenu(wrapper)
 
-    // A router-link rather than an href: a full reload would throw away the
-    // panel's state over a hint in the header.
-    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/r/health')
+    await items(wrapper)[0]!.trigger('click')
+    await flushPromises()
+
+    // A router push rather than an address of the page: a full reload would
+    // throw away the panel's state over a hint in the header.
+    expect(push).toHaveBeenCalledWith('/r/health')
+    expect(items(wrapper)).toHaveLength(0)
+    wrapper.unmount()
   })
 
-  it('renders an external url as a plain link', async () => {
+  it('opens an external url in a tab of its own', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     reply([{ key: 'ext', status: 'warning', label: 'Статус', url: 'https://status.example.com' }])
     const wrapper = mount(StatusIndicators, { global })
     await flushPromises()
+    await openMenu(wrapper)
 
-    const link = wrapper.find('a[href="https://status.example.com"]')
-    expect(link.exists()).toBe(true)
-    expect(link.attributes('target')).toBe('_blank')
+    await items(wrapper)[0]!.trigger('click')
+
+    expect(open).toHaveBeenCalledWith('https://status.example.com', '_blank', 'noopener')
+    expect(push).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('only closes the menu for an indicator that has no address', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    reply([{ key: 'admin.health', status: 'warning', label: 'Проверки' }])
+    const wrapper = mount(StatusIndicators, { global })
+    await flushPromises()
+    await openMenu(wrapper)
+
+    await items(wrapper)[0]!.trigger('click')
+    await flushPromises()
+
+    expect(push).not.toHaveBeenCalled()
+    expect(open).not.toHaveBeenCalled()
+    expect(items(wrapper)).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('does not follow an address that is neither in the panel nor http(s)', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    reply([{ key: 'odd', status: 'warning', label: 'Odd', url: 'javascript:alert(1)' }])
+    const wrapper = mount(StatusIndicators, { global })
+    await flushPromises()
+    await openMenu(wrapper)
+
+    await items(wrapper)[0]!.trigger('click')
+
+    expect(push).not.toHaveBeenCalled()
+    expect(open).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('says nothing when the endpoint fails', async () => {
@@ -84,7 +195,45 @@ describe('StatusIndicators', () => {
 
     // Every deploy restart makes this call fail; a header that cries wolf then
     // is a header people learn to ignore.
-    expect(wrapper.find('.admin-topbar__status').exists()).toBe(false)
+    expect(button(wrapper).exists()).toBe(false)
+  })
+
+  it('caps a long count the way the bell does', async () => {
+    reply(Array.from({ length: 120 }, (_, i) => ({ key: `k${i}`, status: 'warning', label: `L${i}` })))
+    const wrapper = mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(button(wrapper).text()).toBe('99+')
+  })
+
+  it('reads a status it has no word for as unknown', async () => {
+    reply([{ key: 'odd', status: 'critical', label: 'Odd' }])
+    const wrapper = mount(StatusIndicators, { global })
+    await flushPromises()
+
+    expect(button(wrapper).attributes('data-status')).toBe('unknown')
+    await openMenu(wrapper)
+    expect(items(wrapper)[0]!.attributes('data-status')).toBe('unknown')
+    wrapper.unmount()
+  })
+
+  it('follows each answer: the button changes with it and goes when nothing is left', async () => {
+    vi.useFakeTimers()
+    const answer = (indicators: unknown[]) => [200, { success: true, payload: { indicators } }] as [number, unknown]
+    mock
+      .onGet('/system/status').replyOnce(...answer([{ key: 'admin.health', status: 'warning', label: 'Проверки' }]))
+      .onGet('/system/status').replyOnce(...answer([{ key: 'admin.health', status: 'error', label: 'Проверки' }]))
+      .onGet('/system/status').reply(...answer([]))
+    const wrapper = mount(StatusIndicators, { global })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(button(wrapper).attributes('data-status')).toBe('warning')
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(button(wrapper).attributes('data-status')).toBe('error')
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(button(wrapper).exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('re-asks on a timer and drops it on unmount', async () => {
@@ -137,7 +286,7 @@ describe('StatusIndicators', () => {
     await flushPromises()
 
     expect(mock.history.get.length).toBe(asked)
-    expect(second.find('[data-testid="status-admin.health"]').exists()).toBe(true)
+    expect(button(second).exists()).toBe(true)
   })
 
   it('asks again once the cached answer is a minute old', async () => {
@@ -195,19 +344,19 @@ describe('StatusIndicators', () => {
     signIn()
     await flushPromises()
     expect(mock.history.get.filter((r) => r.url === '/system/status')).toHaveLength(1)
-    expect(wrapper.find('[data-testid="status-admin.health"]').exists()).toBe(true)
+    expect(button(wrapper).exists()).toBe(true)
   })
 
   it('stops and clears on logout', async () => {
     reply([{ key: 'admin.health', status: 'error', label: 'Проверки' }])
     const wrapper = mount(StatusIndicators, { global })
     await flushPromises()
-    expect(wrapper.find('[data-testid="status-admin.health"]').exists()).toBe(true)
+    expect(button(wrapper).exists()).toBe(true)
     expect(Object.keys(sessionStorage).filter((k) => k.startsWith('admin.status:'))).toHaveLength(1)
 
     useAuthStore().user = null
     await flushPromises()
-    expect(wrapper.find('[data-testid="status-admin.health"]').exists()).toBe(false)
+    expect(button(wrapper).exists()).toBe(false)
     expect(Object.keys(sessionStorage).filter((k) => k.startsWith('admin.status:'))).toHaveLength(0)
   })
 })
@@ -315,7 +464,7 @@ describe('StatusIndicators: status:change', () => {
     await polls(2)
 
     expect(seen).toEqual([{ key: 'admin.health', status: 'error' }])
-    expect(wrapper.find('[data-testid="status-admin.health"]').exists()).toBe(true)
+    expect(button(wrapper).exists()).toBe(true)
   })
 
   it('reports the status it starts from when the answer comes from the tab cache', async () => {

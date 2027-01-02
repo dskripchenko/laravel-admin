@@ -831,5 +831,6 @@
     "Приложения": "Apps",
     "Не удалось сохранить набор приложений.": "Could not save the set of apps.",
     "Не удалось вернуть набор приложений по умолчанию.": "Could not restore the default set of apps.",
-    "Ожидает: :count": "Waiting: :count"
+    "Ожидает: :count": "Waiting: :count",
+    "Состояние системы, требуют внимания: :count": "System status, needs attention: :count"
 }
