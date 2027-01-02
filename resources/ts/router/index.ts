@@ -19,11 +19,12 @@
 import {
   createRouter,
   createWebHistory,
+  type RouteLocationNormalized,
   type Router,
   type RouteRecordRaw,
   type RouterHistory,
 } from 'vue-router'
-import type { AdminManifest } from '../stores/manifest'
+import { useManifestStore, type AdminManifest } from '../stores/manifest'
 import { buildRoutesFromManifest, type RouteComponentResolver, type AdminRouteComponent } from './builder'
 import { createAuthGuard, createTitleGuard, type AuthGuardOptions, type TitleGuardOptions } from './guards'
 
@@ -70,6 +71,12 @@ export interface AdminRouter extends Router {
    * is reloaded.
    */
   replaceManifestRoutes(manifest: AdminManifest | null): void
+  /**
+   * Sets the tab's title for the current route again. The title of a catch-all
+   * match is held back until the manifest has answered (see createAdminRouter),
+   * and this is what puts it in once it has: a real 404 still gets its title.
+   */
+  refreshTitle(): void
 }
 
 /**
@@ -171,7 +178,19 @@ export function createAdminRouter(opts: AdminRouterOptions): AdminRouter {
   }) as AdminRouter
 
   router.beforeEach(createAuthGuard(opts.authGuard))
-  router.afterEach(createTitleGuard(opts.titleGuard))
+
+  // A deep link resolves into the catch-all until the manifest brings the
+  // dynamic routes, so for that moment the tab would read "404" on every
+  // reload of a page that exists. The title waits for the manifest instead.
+  const applyTitle = createTitleGuard({
+    ...opts.titleGuard,
+    hold: opts.titleGuard?.hold
+      ?? ((to) => to.name === 'admin.notFound' && !useManifestStore().bootResolved),
+  })
+  router.afterEach(applyTitle)
+  router.refreshTitle = (): void => {
+    applyTitle(router.currentRoute.value as RouteLocationNormalized)
+  }
 
   router.replaceManifestRoutes = (manifest: AdminManifest | null): void => {
     // Remove every old dynamic route by name.

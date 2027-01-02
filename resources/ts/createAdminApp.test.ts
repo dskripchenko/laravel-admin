@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { nextTick } from 'vue'
+import axios from 'axios'
 import MockAdapter from 'axios-mock-adapter'
 import { createAdminApp } from './createAdminApp'
 import { useAuthStore } from './stores/auth'
 import { useNotificationsStore } from './stores/notifications'
+import { useManifestStore } from './stores/manifest'
 import { useMenuStore } from './stores/menu'
 import { adminEvents } from './plugins/events'
 import type { AdminBootstrap } from './types/bootstrap'
@@ -216,5 +218,79 @@ describe('createAdminApp: the logout', () => {
     useAuthStore().user = null
     await vi.advanceTimersByTimeAsync(120_000)
     expect(asked()).toBe(1)
+  })
+})
+
+describe('createAdminApp: reloading a deep link', () => {
+  const titles: string[] = []
+  let mock: MockAdapter | null = null
+  const nativeTitle = Object.getOwnPropertyDescriptor(Document.prototype, 'title')!
+
+  const manifest = {
+    version: 'v1',
+    locale: 'ru',
+    resources: [
+      {
+        slug: 'articles',
+        label: 'Articles',
+        permissions: { view: 'admin.articles.view' },
+        fields: [], columns: [], filters: [], actions: [],
+        searchable: [], with: [], features: {},
+      },
+    ],
+    screens: [], settings: [], dashboards: [], plugins: [], permissions: [],
+  }
+
+  beforeEach(() => {
+    titles.length = 0
+    Object.defineProperty(document, 'title', {
+      configurable: true,
+      get: () => nativeTitle.get!.call(document) as string,
+      set: (value: string) => {
+        titles.push(value)
+        nativeTitle.set!.call(document, value)
+      },
+    })
+  })
+
+  afterEach(() => {
+    mock?.restore()
+    mock = null
+    Reflect.deleteProperty(document, 'title')
+    window.history.replaceState(null, '', '/')
+    useNotificationsStore().stopPolling()
+    useMenuStore().stopPolling()
+  })
+
+  async function reload(path: string): Promise<ReturnType<typeof createAdminApp>> {
+    window.history.replaceState(null, '', path)
+    // The manifest is asked for while the app is being created, before a mock
+    // could be put on its client, so the mock goes on axios itself: the client
+    // inherits its defaults.
+    mock = new MockAdapter(axios)
+    // The manifest is slow, as it is on a real reload: the tab's title must not
+    // read "404" for as long as it takes.
+    mock.onGet('/system/manifest').reply(() => new Promise((resolve) => {
+      setTimeout(() => resolve([200, { success: true, payload: manifest }]), 30)
+    }))
+    const handle = createAdminApp({ ...baseBootstrap, permissions: ['*'] })
+    await vi.waitFor(() => expect(useManifestStore().bootResolved).toBe(true))
+    await nextTick()
+    return handle
+  }
+
+  it('never puts "404" in the tab for a page that exists', async () => {
+    const { router } = await reload('/admin/r/articles')
+
+    expect(router.currentRoute.value.name).toBe('admin.resource.articles.index')
+    expect(document.title).toBe('Articles')
+    expect(titles.filter((t) => t.includes('404'))).toEqual([])
+  })
+
+  it('titles a genuine 404 once the manifest has answered', async () => {
+    const { router } = await reload('/admin/no-such-page')
+
+    expect(router.currentRoute.value.name).toBe('admin.notFound')
+    expect(document.title).toBe('404')
   })
 })

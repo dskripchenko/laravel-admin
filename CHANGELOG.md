@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Reloading a page no longer flashes "404" in the tab and the breadcrumbs.**
+  The dynamic routes exist only once the manifest has arrived, so during boot
+  every deep link resolves into the catch-all. The shell already held the page
+  back behind a skeleton, but the tab's title and the top bar's breadcrumb still
+  read the catch-all's "404" for as long as the manifest took (about a second on
+  the demo stand). Until the manifest has answered, the title guard leaves the
+  tab's title alone (`TitleGuardOptions.hold`) and the breadcrumbs of the
+  catch-all are empty. Once it has, the title of the current route is set again
+  (`router.refreshTitle()`), so an address that really does not exist still gets
+  its "404".
+
 ## 1.89.1
 
 ### Fixed
