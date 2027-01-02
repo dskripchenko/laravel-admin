@@ -827,5 +827,9 @@
     "Не удалось загрузить редактор таблиц": "Failed to load the spreadsheet editor",
     "Настройки сохранены.": "Settings saved.",
     "Только просмотр: нет права менять эти настройки.": "Read only: you have no permission to change these settings.",
-    "Не удалось сохранить настройки": "Could not save the settings"
+    "Не удалось сохранить настройки": "Could not save the settings",
+    "Приложения": "Apps",
+    "Не удалось сохранить набор приложений.": "Could not save the set of apps.",
+    "Не удалось вернуть набор приложений по умолчанию.": "Could not restore the default set of apps.",
+    "Ожидает: :count": "Waiting: :count"
 }

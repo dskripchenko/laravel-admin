@@ -18,6 +18,7 @@ import { UidBreadcrumb, UidBreadcrumbItem, UidIcon } from '@dskripchenko/ui'
 import ThemeToggle from './widgets/ThemeToggle.vue'
 import LocaleSwitcher from './widgets/LocaleSwitcher.vue'
 import NotificationBell from './widgets/NotificationBell.vue'
+import LauncherButton from './widgets/LauncherButton.vue'
 import StatusIndicators from './widgets/StatusIndicators.vue'
 import UserMenu from './widgets/UserMenu.vue'
 import FavoriteStar from './widgets/FavoriteStar.vue'
@@ -148,6 +149,7 @@ function targetOf(crumb: Crumb): string | Record<string, unknown> | undefined {
     <QuickCreateMenu />
     <slot name="actions" />
     <StatusIndicators />
+    <LauncherButton />
     <NotificationBell />
     <ThemeToggle />
     <LocaleSwitcher />

@@ -12,11 +12,14 @@
  * It is opened through notificationsStore.toggleDrawer() from the
  * NotificationBell in the topbar. The drawer is mounted once, in AdminApp.vue,
  * and whether it is open lives in the Pinia store — see stores/notifications.ts.
+ * The frame (backdrop, slide, Escape, focus) is AdminDrawerShell's, shared
+ * with the app launcher.
  */
-import { computed, onUnmounted, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Check, X } from 'lucide-vue-next'
 import { UidIcon } from '@dskripchenko/ui'
+import AdminDrawerShell from './AdminDrawerShell.vue'
 import {
   useNotificationsStore,
   type NotificationFilter,
@@ -118,193 +121,141 @@ const tabCounts = computed<Record<NotificationFilter, number>>(() => {
 
 // Loaded when it first opens — and on every open after that, to stay fresh.
 watch(isOpen, async (open) => {
-  if (open) {
-    await notifications.load(notifications.lastFilter, 1).catch(() => undefined)
-    document.addEventListener('keydown', onKey)
-  } else {
-    document.removeEventListener('keydown', onKey)
-  }
-})
-
-function onKey(e: KeyboardEvent): void {
-  if (e.key === 'Escape') close()
-}
-
-onUnmounted(() => {
-  document.removeEventListener('keydown', onKey)
+  if (open) await notifications.load(notifications.lastFilter, 1).catch(() => undefined)
 })
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="admin-notif-drawer">
-      <div
-        v-if="isOpen"
-        class="admin-notif-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-notif-drawer-title"
-      >
-        <div class="admin-notif-drawer__backdrop" @click="close" />
-        <aside class="admin-notif-drawer__panel">
-          <header class="admin-notif-drawer__hd">
-            <h2 id="admin-notif-drawer-title" class="admin-notif-drawer__title">
-              {{ tr('Уведомления') }}
-              <span
-                v-if="notifications.unreadCount > 0"
-                class="admin-notif-drawer__unread-badge"
-              >{{ notifications.unreadCount }}</span>
-            </h2>
-            <div class="admin-notif-drawer__hd-actions">
-              <button
-                v-if="notifications.unreadCount > 0"
-                type="button"
-                class="admin-notif-drawer__mark-all"
-                @click="onMarkAll"
-              >
-                <UidIcon :icon="Check" :size="14" />
-                {{ tr('Прочитать все') }}
-              </button>
-              <button
-                type="button"
-                class="admin-notif-drawer__close"
-                :aria-label="tr('Закрыть')"
-                @click="close"
-              >
-                <UidIcon :icon="X" :size="16" />
-              </button>
-            </div>
-          </header>
-
-          <nav class="admin-notif-drawer__tabs" role="tablist">
-            <button
-              v-for="tab in tabs"
-              :key="tab.key"
-              type="button"
-              role="tab"
-              :class="[
-                'admin-notif-drawer__tab',
-                {
-                  'admin-notif-drawer__tab--active': notifications.lastFilter === tab.key,
-                },
-              ]"
-              :aria-selected="notifications.lastFilter === tab.key"
-              @click="selectTab(tab.key)"
-            >
-              {{ tab.label }}
-              <span class="admin-notif-drawer__tab-count">{{ tabCounts[tab.key] }}</span>
-            </button>
-          </nav>
-
-          <div class="admin-notif-drawer__body">
-            <div
-              v-if="notifications.loading && notifications.items.length === 0"
-              class="admin-notif-drawer__empty"
-            >
-              {{ tr('Загрузка…') }}
-            </div>
-            <div
-              v-else-if="notifications.items.length === 0"
-              class="admin-notif-drawer__empty"
-            >
-              {{ tr('Нет уведомлений') }}
-            </div>
-            <ol v-else class="admin-notif-drawer__list">
-              <li
-                v-for="item in notifications.items"
-                :key="item.id"
-                :class="[
-                  'admin-notif-drawer__item',
-                  { 'admin-notif-drawer__item--unread': item.read_at === null },
-                ]"
-                @click="onItemClick(item)"
-              >
-                <span
-                  class="admin-notif-drawer__icon"
-                  :data-variant="notificationTone(item)"
-                  aria-hidden="true"
-                >
-                  <UidIcon :icon="notificationIcon(item)" :size="14" />
-                </span>
-                <div class="admin-notif-drawer__content">
-                  <div class="admin-notif-drawer__row">
-                    <span class="admin-notif-drawer__item-title">{{ viewOf(item).title }}</span>
-                    <span class="admin-notif-drawer__item-time">
-                      {{ relativeTime(item.created_at) }}
-                    </span>
-                  </div>
-                  <div
-                    v-if="viewOf(item).description"
-                    class="admin-notif-drawer__item-description"
-                  >
-                    {{ viewOf(item).description }}
-                  </div>
-                </div>
-                <span
-                  v-if="item.read_at === null"
-                  class="admin-notif-drawer__unread-dot"
-                  aria-hidden="true"
-                />
-                <button
-                  type="button"
-                  class="admin-notif-drawer__item-delete"
-                  :aria-label="tr('Удалить')"
-                  @click.stop="onDelete(item, $event)"
-                >
-                  <UidIcon :icon="X" :size="12" />
-                </button>
-              </li>
-            </ol>
-          </div>
-
-          <!--
-            Ссылка на полный список. Без неё страница уведомлений существует, а
-            найти её неоткуда: шторка показывает последние и закрывается по
-            клику, адрес пришлось бы знать наизусть.
-          -->
-          <footer class="admin-notif-drawer__ft">
-            <a href="#" @click.prevent="openAll">{{ tr('Все уведомления') }}</a>
-          </footer>
-        </aside>
+  <AdminDrawerShell
+    :open="isOpen"
+    labelledby="admin-notif-drawer-title"
+    class="admin-notif-drawer"
+    panel-class="admin-notif-drawer__panel"
+    backdrop-class="admin-notif-drawer__backdrop"
+    @close="close"
+  >
+    <header class="admin-notif-drawer__hd">
+      <h2 id="admin-notif-drawer-title" class="admin-notif-drawer__title">
+        {{ tr('Уведомления') }}
+        <span
+          v-if="notifications.unreadCount > 0"
+          class="admin-notif-drawer__unread-badge"
+        >{{ notifications.unreadCount }}</span>
+      </h2>
+      <div class="admin-notif-drawer__hd-actions">
+        <button
+          v-if="notifications.unreadCount > 0"
+          type="button"
+          class="admin-notif-drawer__mark-all"
+          @click="onMarkAll"
+        >
+          <UidIcon :icon="Check" :size="14" />
+          {{ tr('Прочитать все') }}
+        </button>
+        <button
+          type="button"
+          class="admin-notif-drawer__close"
+          :aria-label="tr('Закрыть')"
+          @click="close"
+        >
+          <UidIcon :icon="X" :size="16" />
+        </button>
       </div>
-    </Transition>
-  </Teleport>
+    </header>
+
+    <nav class="admin-notif-drawer__tabs" role="tablist">
+      <button
+        v-for="tab in tabs"
+        :key="tab.key"
+        type="button"
+        role="tab"
+        :class="[
+          'admin-notif-drawer__tab',
+          {
+            'admin-notif-drawer__tab--active': notifications.lastFilter === tab.key,
+          },
+        ]"
+        :aria-selected="notifications.lastFilter === tab.key"
+        @click="selectTab(tab.key)"
+      >
+        {{ tab.label }}
+        <span class="admin-notif-drawer__tab-count">{{ tabCounts[tab.key] }}</span>
+      </button>
+    </nav>
+
+    <div class="admin-notif-drawer__body">
+      <div
+        v-if="notifications.loading && notifications.items.length === 0"
+        class="admin-notif-drawer__empty"
+      >
+        {{ tr('Загрузка…') }}
+      </div>
+      <div
+        v-else-if="notifications.items.length === 0"
+        class="admin-notif-drawer__empty"
+      >
+        {{ tr('Нет уведомлений') }}
+      </div>
+      <ol v-else class="admin-notif-drawer__list">
+        <li
+          v-for="item in notifications.items"
+          :key="item.id"
+          :class="[
+            'admin-notif-drawer__item',
+            { 'admin-notif-drawer__item--unread': item.read_at === null },
+          ]"
+          @click="onItemClick(item)"
+        >
+          <span
+            class="admin-notif-drawer__icon"
+            :data-variant="notificationTone(item)"
+            aria-hidden="true"
+          >
+            <UidIcon :icon="notificationIcon(item)" :size="14" />
+          </span>
+          <div class="admin-notif-drawer__content">
+            <div class="admin-notif-drawer__row">
+              <span class="admin-notif-drawer__item-title">{{ viewOf(item).title }}</span>
+              <span class="admin-notif-drawer__item-time">
+                {{ relativeTime(item.created_at) }}
+              </span>
+            </div>
+            <div
+              v-if="viewOf(item).description"
+              class="admin-notif-drawer__item-description"
+            >
+              {{ viewOf(item).description }}
+            </div>
+          </div>
+          <span
+            v-if="item.read_at === null"
+            class="admin-notif-drawer__unread-dot"
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            class="admin-notif-drawer__item-delete"
+            :aria-label="tr('Удалить')"
+            @click.stop="onDelete(item, $event)"
+          >
+            <UidIcon :icon="X" :size="12" />
+          </button>
+        </li>
+      </ol>
+    </div>
+
+    <!--
+      Ссылка на полный список. Без неё страница уведомлений существует, а
+      найти её неоткуда: шторка показывает последние и закрывается по
+      клику, адрес пришлось бы знать наизусть.
+    -->
+    <footer class="admin-notif-drawer__ft">
+      <a href="#" @click.prevent="openAll">{{ tr('Все уведомления') }}</a>
+    </footer>
+  </AdminDrawerShell>
 </template>
 
 <style>
-.admin-notif-drawer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--uid-z-drawer, 400);
-  pointer-events: none;
-}
-.admin-notif-drawer__backdrop {
-  position: absolute;
-  inset: 0;
-  /*
-   * The translucent layer dimming the interface underneath. We do not use
-   * --uid-color-overlay: in @dskripchenko/ui that is the opaque surface of
-   * popovers (white in the light theme, dark grey in the dark one), which
-   * would make the backdrop opaque and hide the content entirely. So a hard
-   * rgba(0,0,0,0.4) — the usual dim of a modal layer.
-   */
-  background: rgba(0, 0, 0, 0.4);
-  pointer-events: auto;
-}
-.admin-notif-drawer__panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(480px, 100%);
-  display: flex;
-  flex-direction: column;
-  background: var(--uid-surface-raised);
-  border-left: 1px solid var(--uid-border-subtle);
-  box-shadow: var(--uid-shadow-lg);
-  pointer-events: auto;
-}
-
 /* Header */
 .admin-notif-drawer__hd {
   display: flex;
@@ -542,23 +493,6 @@ onUnmounted(() => {
   color: var(--uid-color-danger, #dc2626);
 }
 
-/* Slide transition */
-.admin-notif-drawer-enter-active,
-.admin-notif-drawer-leave-active {
-  transition: opacity 200ms ease-out;
-}
-.admin-notif-drawer-enter-active .admin-notif-drawer__panel,
-.admin-notif-drawer-leave-active .admin-notif-drawer__panel {
-  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.admin-notif-drawer-enter-from,
-.admin-notif-drawer-leave-to {
-  opacity: 0;
-}
-.admin-notif-drawer-enter-from .admin-notif-drawer__panel,
-.admin-notif-drawer-leave-to .admin-notif-drawer__panel {
-  transform: translateX(100%);
-}
 .admin-notif-drawer__ft {
   padding: 10px 16px;
   border-top: 1px solid var(--uid-color-border, #e5e7eb);

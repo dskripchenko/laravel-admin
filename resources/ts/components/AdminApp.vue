@@ -15,6 +15,7 @@ import AdminShell from './shell/AdminShell.vue'
 import AdminBootSkeleton from './shell/AdminBootSkeleton.vue'
 import AdminLoadingBar from './AdminLoadingBar.vue'
 import NotificationsDrawer from './shell/NotificationsDrawer.vue'
+import LauncherDrawer from './shell/LauncherDrawer.vue'
 import AdminConfirmDialog from './shell/AdminConfirmDialog.vue'
 import AdminRevealDialog from './shell/AdminRevealDialog.vue'
 import { useAuthStore } from '../stores/auth'
@@ -22,6 +23,7 @@ import { adminToast } from '../stores/toast'
 import { useBrand } from '../composables/useBrand'
 import { useAppReady } from '../composables/useAppReady'
 import { useShellVisibility } from '../composables/useShellVisibility'
+import { useExclusiveDrawers } from '../composables/useExclusiveDrawers'
 import { stopRolePreview } from '../composables/useRolePreview'
 import { provideKitLocale } from '../composables/useKitLocale'
 import { trSafe as tr } from '../stores/i18n'
@@ -34,6 +36,9 @@ const brand = useBrand()
 // the @dskripchenko/ui primitives ("Select…", the players' controls and the
 // rest) follow it too.
 provideKitLocale()
+
+// The notifications and the app launcher slide in from the same side: one at a time.
+useExclusiveDrawers()
 
 /**
  * The impersonation state: when the active session is an impersonation, the
@@ -135,6 +140,9 @@ const pageTransition = computed<string>(() => (booted.value ? 'admin-page' : 'ad
   <!-- Slide-in drawer уведомлений; mounted один раз, открывается через
        notificationsStore.toggleDrawer() (см. NotificationBell). -->
   <NotificationsDrawer />
+
+  <!-- The app launcher's panel, opened by LauncherButton through the store. -->
+  <LauncherDrawer />
 
   <!-- Toast-stack для админских уведомлений (success/error/info).
        useToast() из @dskripchenko/ui — push'ит сообщения в общий store. -->

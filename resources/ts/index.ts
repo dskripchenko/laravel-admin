@@ -106,6 +106,8 @@ export type {
   AdminUser,
   AdminBrand,
   AdminBootstrapConfig,
+  AdminLauncher,
+  AdminLauncherApp,
 } from './types/bootstrap'
 
 // Pinia stores
@@ -119,6 +121,7 @@ export {
   useThemeStore,
   useLocaleStore,
   useNotificationsStore,
+  useLauncherStore,
 } from './stores'
 export type {
   LoginPayload,
@@ -210,6 +213,9 @@ export {
   ThemeToggle,
   LocaleSwitcher,
   NotificationBell,
+  LauncherButton,
+  LauncherDrawer,
+  AdminDrawerShell,
   UserMenu,
 } from './components/shell'
 // Icons by name: a host project adds its own next to the built-in Lucide set.

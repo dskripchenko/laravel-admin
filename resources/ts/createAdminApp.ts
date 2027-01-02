@@ -58,6 +58,7 @@ import { useNotificationsStore } from './stores/notifications'
 import { useManifestStore } from './stores/manifest'
 import { useMenuStore } from './stores/menu'
 import { useUserNavStore } from './stores/userNav'
+import { useLauncherStore } from './stores/launcher'
 import { useNavigationStore } from './stores/navigation'
 
 import { createAdminRouter, type AdminRouter, type AdminRouterOptions } from './router'
@@ -208,6 +209,7 @@ export function createAdminApp(
   useLocaleStore().hydrate(bootstrap)
   useThemeStore().hydrate(bootstrap)
   useNotificationsStore().hydrate(bootstrap)
+  useLauncherStore().hydrate(bootstrap)
   useI18nStore().hydrate(bootstrap)
 
   // The bell's badge follows the session: it is polled while somebody is signed
@@ -218,6 +220,7 @@ export function createAdminApp(
   // counters that goes on for a session that is over.
   const sessionAuth = useAuthStore()
   const bellNotifications = useNotificationsStore()
+  const appLauncher = useLauncherStore()
   watch(
     () => sessionAuth.isAuthenticated,
     (signedIn, wasSignedIn) => {
@@ -225,12 +228,17 @@ export function createAdminApp(
         bellNotifications.stopPolling()
         if (wasSignedIn === true) {
           bellNotifications.reset()
+          appLauncher.reset()
           useMenuStore().stopPolling()
         }
         return
       }
-      // A login with no reload: the bootstrap's count was the guest's.
-      if (wasSignedIn === false) void bellNotifications.resync()
+      // A login with no reload: the bootstrap's count was the guest's, and it
+      // carried no shortcuts of the app launcher.
+      if (wasSignedIn === false) {
+        void bellNotifications.resync()
+        void appLauncher.load(true)
+      }
       bellNotifications.startPolling(useUserNavStore().config.pollInterval)
     },
     { immediate: true },
