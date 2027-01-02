@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The editors and the board move to newer releases.** The WYSIWYG goes from
+  0.6 to 0.16, the Markdown editor from 0.1 to 0.11, the board from 0.3 to 0.4
+  and the realtime client from 0.1 to 0.2, and the prebuilt bundle is rebuilt
+  with them. The peer dependency on `@dskripchenko/wysiwyg` is now `^0.16.2`
+  (for a 0.x package the caret stops at the minor), so a host that builds its
+  own entry needs that version of the WYSIWYG.
+
 ## 1.89.2
 
 ### Changed
