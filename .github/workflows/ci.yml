@@ -46,8 +46,28 @@ jobs:
         if: matrix.laravel == '11'
         run: composer config policy.advisories.block false
 
+      - name: Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-laravel${{ matrix.laravel }}-${{ hashFiles('composer.json') }}
+          restore-keys: |
+            composer-${{ runner.os }}-php${{ matrix.php }}-laravel${{ matrix.laravel }}-
+
+      # codeload.github.com now and then answers 429 to the address of a shared
+      # runner, and the same request a little later goes through.
       - name: Install dependencies
-        run: composer update --prefer-dist --no-interaction --no-progress
+        run: |
+          for attempt in 1 2 3; do
+            composer update --prefer-dist --no-interaction --no-progress && exit 0
+            echo "composer update failed (attempt $attempt)"
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Lint
         run: vendor/bin/pint --test
