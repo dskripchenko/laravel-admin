@@ -186,6 +186,17 @@ describe('createTitleGuard', () => {
     guard(mkRoute({ meta: { title: 'Y' } }), mkRoute(), () => undefined)
     expect(document.title).toBe('[X] Y')
   })
+
+  it('leaves the title alone for a location it is told to hold', () => {
+    document.title = 'Server title'
+    const guard = createTitleGuard({ brand: 'X', hold: (to) => to.name === 'admin.notFound' })
+
+    guard(mkRoute({ name: 'admin.notFound', meta: { title: '404' } }), mkRoute(), () => undefined)
+    expect(document.title).toBe('Server title')
+
+    guard(mkRoute({ name: 'admin.home', meta: { title: 'Dashboard' } }), mkRoute(), () => undefined)
+    expect(document.title).toBe('Dashboard · X')
+  })
 })
 
 describe('createAuthGuard — enforced 2FA', () => {
