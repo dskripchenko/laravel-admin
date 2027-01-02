@@ -123,6 +123,12 @@ export interface TitleGuardOptions {
   brand?: string
   /** The title to use when meta carries none. */
   fallback?: string
+  /**
+   * Returns true for a location whose title must not be shown yet: the tab
+   * keeps the title it has. createAdminRouter uses it for the catch-all match
+   * that precedes the manifest, which is a boot artefact and not a page.
+   */
+  hold?: (to: RouteLocationNormalized) => boolean
 }
 
 /**
@@ -140,6 +146,7 @@ export function createTitleGuard(
 
   return (to) => {
     if (typeof document === 'undefined') return
+    if (opts.hold?.(to) === true) return
     // meta.title goes into document.title — the single place where the titles
     // of all the system routes are translated.
     const base = trSafe((to.meta?.title as string | undefined) ?? fallback)

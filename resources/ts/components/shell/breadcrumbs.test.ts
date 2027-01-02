@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { defineComponent, h, type ComputedRef } from 'vue'
 import { findMenuTrail, useBreadcrumbs, type Crumb } from './breadcrumbs'
+import { useManifestStore } from '../../stores/manifest'
 import { useMenuStore, type MenuItem } from '../../stores/menu'
 import { useResourceFormStore } from '../../stores/resourceForm'
 
@@ -37,6 +38,7 @@ function mkRouter(): Router {
       { path: '/screens/grids', name: 'admin.screen.grids', component: Stub, meta: { kind: 'screen', slug: 'grids', title: 'Таблицы' } },
       ...resource('articles', 'Статьи'),
       ...resource('tags', 'Теги'),
+      { path: '/:pathMatch(.*)*', name: 'admin.notFound', component: Stub, meta: { kind: 'system', title: '404' } },
     ],
   })
 }
@@ -111,6 +113,16 @@ describe('useBreadcrumbs', () => {
     form.recordTitle = 'Article «Hello»'
     expect((await crumbsAt(router, '/r/articles/5')).at(-1)!.label).toBe('Article «Hello»')
     expect((await crumbsAt(router, '/r/articles/7')).at(-1)!.label).toBe('#7')
+  })
+
+  it('has no crumbs for the catch-all until the manifest has answered, then names a genuine 404', async () => {
+    // A deep link sits in the catch-all while the dynamic routes are on their
+    // way: that is not a page, and its "404" must not flash in the bar.
+    expect(useManifestStore().bootResolved).toBe(false)
+    expect(await crumbsAt(router, '/no-such-page')).toEqual([])
+
+    useManifestStore().bootResolved = true
+    expect((await crumbsAt(router, '/no-such-page')).map((c) => c.label)).toEqual(['404'])
   })
 
   it('names the creating step', async () => {
