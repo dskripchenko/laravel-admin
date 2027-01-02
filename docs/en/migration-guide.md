@@ -14,6 +14,14 @@ Upgrades between major and minor versions. We follow [SemVer](https://semver.org
 There is no 2.0 yet, and none of these releases requires a rewrite, but a
 few change behaviour a host may rely on. Newest first:
 
+- **1.91.0**: the status indicators of the top bar are one button with a menu
+  instead of a chip each. Nothing to change in a host's PHP: `StatusIndicator`
+  and `system/status` are as they were, and so are the polling, the tab cache
+  and the `status:change` event. In the DOM the chip row
+  (`.admin-topbar__status`, `__status-inner`, `__status-label`) is gone. An
+  item keeps `.admin-topbar__status-item` and `data-testid="status-<key>"`,
+  but it exists only while the menu is open, so a test opens it first through
+  `[data-testid="status-button"]`.
 - **1.90.0**: a new package migration, `admin_launcher_states` (each person's
   layout of the app launcher): run `php artisan migrate`. The bootstrap carries
   `launcher` when the person sees a shortcut. A custom build needs

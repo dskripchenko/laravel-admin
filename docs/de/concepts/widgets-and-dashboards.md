@@ -451,6 +451,17 @@ Interface `Dskripchenko\LaravelAdmin\Status\StatusIndicator`. Das Panel
 zeichnet den Indikator, das Plugin ist für seinen Zustand zuständig (`key()`
 und `state()`) — siehe [system.status](../../ru/api/system.md) (auf Russisch).
 
+Die Kopfzeile zeigt eine einzige Schaltfläche, egal wie viele Indikatoren es
+gibt. Solange jeder Status `ok` ist, wird sie gar nicht gezeichnet. Sobald
+etwas nicht stimmt, erscheint sie: ein Symbol in der Farbe des schlechtesten
+Status, die Zahl der Indikatoren, die nicht `ok` sind, und darunter ein Menü,
+das sie auflistet, die schlechtesten zuerst. Jeder Eintrag zeigt das `label` des
+Indikators mit seinem `detail` darunter und folgt seiner `url` (ein Pfad im
+Panel ohne Neuladen der Seite, eine `http(s)://`-Adresse in einem neuen Tab;
+ohne `url` stellt der Eintrag nur etwas fest). Vor 1.91.0 hatte jeder
+Indikator einen eigenen Chip in der Leiste, und drei davon schoben das Suchfeld
+und die Brotkrumen zur Seite.
+
 ## Siehe auch
 
 - [Screens](screens.md) — `DashboardScreen` erweitert `Screen`

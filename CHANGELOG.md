@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The status indicators of the top bar are one button.** Each indicator that
+  was not `ok` used to be a chip of its own in the bar, with its sentence
+  beside the icon, and three of them pushed the search field and the
+  breadcrumbs aside. They now collapse into a single icon button coloured by
+  the worst status and counting the indicators that are not `ok`, with the
+  list in a menu beneath it: the worst first, each item with its `label`, its
+  `detail` under it and a link to its `url` (an in-panel address goes through
+  the router, an `http(s)://` one opens in a new tab). The bar pays the width
+  of one button however many indicators speak, and it still holds nothing while
+  every status is `ok`. The polling, the tab cache and the `status:change`
+  event are unchanged. The chip row is gone from the DOM, and an item exists
+  only while the menu is open (`[data-testid="status-button"]` opens it). See
+  the [Migration guide](docs/en/migration-guide.md).
+
 ## 1.90.0
 
 ### Added
