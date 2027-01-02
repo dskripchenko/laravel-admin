@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.91.0
+
 ### Changed
 
 - **The status indicators of the top bar are one button.** Each indicator that
