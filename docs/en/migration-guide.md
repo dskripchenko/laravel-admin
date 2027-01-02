@@ -14,6 +14,12 @@ Upgrades between major and minor versions. We follow [SemVer](https://semver.org
 There is no 2.0 yet, and none of these releases requires a rewrite, but a
 few change behaviour a host may rely on. Newest first:
 
+- **1.90.0**: a new package migration, `admin_launcher_states` (each person's
+  layout of the app launcher): run `php artisan migrate`. The bootstrap carries
+  `launcher` when the person sees a shortcut. A custom build needs
+  `@dskripchenko/ui` `^1.73.0` (was `^1.72.0`) and `@dskripchenko/wysiwyg`
+  `^0.16.2` (was `^0.6.0`). A panel that registers no shortcut with
+  `Admin::launcherApps()` looks and works as before.
 - **1.80.0** — export and import packages:
   - XLSX export, XLSX import and PDF export use `dskripchenko/php-excel`,
     `dskripchenko/php-pdf` (and `dskripchenko/php-pdf-fonts-liberation` for

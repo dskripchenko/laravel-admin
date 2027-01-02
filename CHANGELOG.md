@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An app launcher in the top bar.** A button before the bell opens a side
+  panel with a grid of shortcuts to other applications and pages, each with an
+  optional counter. The host registers them with `Admin::launcherApps()`
+  (`LauncherApp::make($key, $label)` with `href()`, `icon()`, `blank()`,
+  `group()`, `can()`, `roles()`, `badge()` and one of `required()`,
+  `pinned()` or `optional()`). The server hides what a person has no
+  permission or role for. A person customizes their own set (reorder, remove,
+  add, reset) and it is kept in the new `admin_launcher_states` table, so run
+  `php artisan migrate`. `launcher/state`, `launcher/layout` and
+  `launcher/reset` serve the panel, and the bootstrap carries `launcher`. A
+  counter comes from an address of the shortcut's own that answers
+  `{success, payload: {count}}`, polled once a minute; a shortcut without one
+  asks for nothing. The package registers no shortcut, and a panel that
+  registers none is unchanged: no button, no request. The frame of the side
+  panels is now a shared `AdminDrawerShell` (the notifications drawer stands on
+  it and looks as before), opening one panel closes the other, and the peer
+  dependency on `@dskripchenko/ui` is `^1.73.0`. See
+  [App launcher](docs/en/concepts/launcher.md).
+
 ### Changed
 
 - **The editors and the board move to newer releases.** The WYSIWYG goes from

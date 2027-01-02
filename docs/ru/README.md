@@ -52,6 +52,8 @@ Admin::menu()->add(
   (`AuditLog` + trait `Loggable`).
 - **Settings** — singleton-страницы конфигурации.
 - **Уведомления** — bell-badge + drawer (Database notifications).
+- **Панель приложений**: кнопка в верхней панели и боковая панель ярлыков на
+  другие приложения, со счётчиками и личной раскладкой каждого.
 - **API-токены** — Sanctum в Profile (опционально).
 - **Темы** — light/dark + per-user, дизайн-токены `@dskripchenko/ui`.
 - **i18n** — locale-resolver (6 уровней приоритета),
@@ -96,6 +98,7 @@ npm-пакет содержит объявления типов для ESM (`.d.
   [Виджеты и дашборды](concepts/widgets-and-dashboards.md) ·
   [Меню](concepts/menu.md) ·
   [Навигация](concepts/navigation.md) ·
+  [Панель приложений](concepts/launcher.md) ·
   [Состояния и формы](concepts/states-and-forms.md) ·
   [Действия](concepts/actions.md) ·
   [Права доступа](concepts/permissions.md) ·

@@ -189,6 +189,16 @@ Action, которую ресурс не поддерживает, не реги
 | POST | `notifications/markAllAsRead` | |
 | POST | `notifications/destroy` | |
 
+### launcher
+
+| Метод | Путь | |
+|---|---|---|
+| GET | `launcher/state` | Ярлыки панели приложений у человека и те, что он может добавить. |
+| POST | `launcher/layout` | Сохраняет раскладку человека, `{pinned: [keys]}`. |
+| POST | `launcher/reset` | Возвращает умолчания. |
+
+См. [Панель приложений](concepts/launcher.md#6-http-api).
+
 ### import
 
 | Метод | Путь | |
