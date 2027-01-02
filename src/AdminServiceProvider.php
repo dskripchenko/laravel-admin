@@ -51,6 +51,7 @@ final class AdminServiceProvider extends ServiceProvider
         $this->app->singleton(ResourceRegistry::class);
         $this->app->singleton(PermissionRegistry::class);
         $this->app->singleton(Menu\MenuRegistry::class);
+        $this->app->singleton(Launcher\AppLauncher::class);
         $this->app->singleton(Settings\SettingsRegistry::class);
         $this->app->singleton(
             Settings\Storage\SettingsStorage::class,

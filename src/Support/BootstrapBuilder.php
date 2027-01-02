@@ -100,6 +100,13 @@ final class BootstrapBuilder
             $payload['extensions'] = $extensions;
         }
 
+        // The app launcher's shortcuts, so that its button does not blink in
+        // after the page loads; absent when the person sees none.
+        $launcher = app(\Dskripchenko\LaravelAdmin\Launcher\AppLauncher::class)->payload($this->adminUser(), $panel->id);
+        if ($launcher !== null) {
+            $payload['launcher'] = $launcher;
+        }
+
         return $payload;
     }
 

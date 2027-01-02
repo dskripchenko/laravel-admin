@@ -175,6 +175,14 @@ class AdminApi extends BaseApi
                     'group' => ['method' => ['post']],
                 ],
             ],
+            'launcher' => [
+                'controller' => \Dskripchenko\LaravelAdmin\Launcher\LauncherController::class,
+                'actions' => [
+                    'state' => ['method' => ['get']],
+                    'layout' => ['method' => ['post']],
+                    'reset' => ['method' => ['post']],
+                ],
+            ],
             'dashboard' => [
                 'controller' => \Dskripchenko\LaravelAdmin\Widget\DashboardController::class,
                 'actions' => [

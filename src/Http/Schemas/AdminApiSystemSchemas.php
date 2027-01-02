@@ -251,6 +251,26 @@ trait AdminApiSystemSchemas
                 'icon' => 'string',
                 'kind' => 'string screen|record|page — for a recent entry',
             ],
+            'LauncherStateResponse' => [
+                'success' => 'boolean!',
+                'payload' => '@LauncherStatePayload',
+            ],
+            'LauncherStatePayload' => [
+                'pinned' => '@LauncherApp[]! The shortcuts in the person\'s panel, the required ones first',
+                'available' => '@LauncherApp[]! The ones they may add',
+            ],
+            'LauncherApp' => [
+                'key' => 'string!',
+                'label' => 'string!',
+                'icon' => 'string The name in the panel\'s icon registry',
+                'href' => 'string! An http(s) address or a path on this host',
+                'target' => 'string! same|blank',
+                'group' => 'string',
+                'mode' => 'string! required|default|optional',
+                'order' => 'integer!',
+                'badge' => 'string The address that answers { success, payload: { count } }; without it there is no counter',
+                'source' => 'string! registry|custom',
+            ],
             'RevealResponse' => [
                 'success' => 'boolean!',
                 'payload' => '@RevealPayload',
