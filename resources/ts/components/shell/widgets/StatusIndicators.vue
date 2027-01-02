@@ -1,26 +1,35 @@
 <script setup lang="ts">
 /**
- * The status dots of the top bar.
+ * The system status button of the top bar.
  *
- * The panel draws them; what they say comes from the backend, from whichever
+ * The panel draws it; what it says comes from the backend, from whichever
  * plugins registered a StatusIndicator. That division is why this component
  * knows nothing about health checks or queues: a package must not have to ship
- * a Vue build of its own to put a dot in the header.
+ * a Vue build of its own to put a status in the header.
  *
- * Silent when there is nothing to say — an installation with no indicators
+ * Everything that is not ok collapses into one icon button, coloured by the
+ * worst status and counting the indicators, with the list in a menu beneath
+ * it. A chip per indicator used to sit in the bar itself: three of them, each
+ * with a sentence, pushed the search field and the breadcrumbs off the bar.
+ * Now the bar pays the width of one button however many indicators speak.
+ *
+ * Silent when there is nothing to say: an installation with no indicators
  * registered gets no empty slot in its header, and neither does one whose
  * endpoint failed. A header that reports its own inability to report is noise.
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Component } from 'vue'
-import { UidIcon, UidTooltip } from '@dskripchenko/ui'
-import { CircleAlert, CircleCheck, CircleHelp, TriangleAlert } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { UidIcon, UidMenu, UidMenuItem, UidMenuLabel } from '@dskripchenko/ui'
+import { CircleAlert, CircleHelp, TriangleAlert } from 'lucide-vue-next'
 import { getAdminClient } from '../../../stores/registry'
 import { useAuthStore } from '../../../stores/auth'
-import { trSafe as tr } from '../../../stores/i18n'
+import { trSafe as tr, tRaw } from '../../../stores/i18n'
 import { emitAdminEvent } from '../../../plugins/events'
 
 type StatusLevel = 'ok' | 'warning' | 'error' | 'unknown'
+/** What the header can have to say: every level but ok. */
+type Problem = Exclude<StatusLevel, 'ok'>
 
 interface Indicator {
   key: string
@@ -56,19 +65,45 @@ let timer: ReturnType<typeof setTimeout> | null = null
 /** Whether the session is signed in and the header is polling. */
 let running = false
 
-const icons: Record<StatusLevel, Component> = {
-  ok: CircleCheck,
+const icons: Record<Problem, Component> = {
   warning: TriangleAlert,
   error: CircleAlert,
   unknown: CircleHelp,
 }
 
+/** The worst first: the menu opens on what needs attention most. */
+const RANK: Record<Problem, number> = { error: 0, warning: 1, unknown: 2 }
+
+/**
+ * The backend turns a status outside the four levels into unknown already;
+ * this keeps a plugin that answers by hand from drawing a blank with no icon.
+ */
+function levelOf(indicator: Indicator): Problem {
+  return indicator.status === 'error' || indicator.status === 'warning' ? indicator.status : 'unknown'
+}
+
 /**
  * A green dot per indicator is a row of decorations nobody reads. Everything
- * healthy collapses into nothing at all — the header speaks only when
+ * healthy collapses into nothing at all: the header speaks only when
  * something is off.
  */
-const visible = computed<Indicator[]>(() => indicators.value.filter((i) => i.status !== 'ok'))
+const visible = computed<Indicator[]>(() =>
+  indicators.value
+    .filter((i) => i.status !== 'ok')
+    .sort((a, b) => RANK[levelOf(a)] - RANK[levelOf(b)]),
+)
+
+/** The button wears the worst level, and the list is already sorted by it. */
+const worst = computed<Problem>(() => {
+  const first = visible.value[0]
+
+  return first ? levelOf(first) : 'unknown'
+})
+
+/** Capped the way the bell's badge is. */
+const display = computed(() => (visible.value.length > 99 ? '99+' : String(visible.value.length)))
+
+const summary = computed(() => tRaw('Состояние системы, требуют внимания: :count', { count: visible.value.length }))
 
 /** Per panel: the service panel and a client panel are different answers. */
 function cacheKey(): string {
@@ -203,108 +238,111 @@ onBeforeUnmount(() => {
   timer = null
 })
 
-function tooltip(indicator: Indicator): string {
-  return indicator.detail ? `${indicator.label} — ${indicator.detail}` : indicator.label
-}
+const router = useRouter()
 
 /**
  * An in-panel address goes through the router, the same rule a screen's
  * message link follows: a full page load would throw away the panel's state
- * over what is, after all, a hint in the header.
+ * over what is, after all, a hint in the header. An external one opens in a
+ * tab of its own. An indicator with no address is a statement and nothing
+ * more: choosing it only closes the menu.
  */
-function isInternal(indicator: Indicator): boolean {
-  return typeof indicator.url === 'string' && indicator.url.startsWith('/')
+function follow(indicator: Indicator): void {
+  const url = indicator.url
+  if (typeof url !== 'string') return
+
+  if (url.startsWith('/')) {
+    void router.push(url).catch(() => undefined)
+  } else if (/^https?:\/\//.test(url)) {
+    window.open(url, '_blank', 'noopener')
+  }
+}
+
+/** The level is said in words too, so that it does not rest on colour and shape alone. */
+function accessibleName(indicator: Indicator): string {
+  const level = levelOf(indicator)
+  const name = level === 'error' ? tr('Ошибка') : level === 'warning' ? tr('Внимание') : tr('Нет данных')
+
+  return [name, indicator.label, indicator.detail].filter(Boolean).join(', ')
 }
 </script>
 
 <template>
-  <div v-if="visible.length > 0" class="admin-topbar__status" :aria-label="tr('Состояние системы')">
-    <template v-for="indicator in visible" :key="indicator.key">
-      <router-link
-        v-if="isInternal(indicator)"
-        :to="indicator.url!"
-        class="admin-topbar__status-item"
-        :class="`admin-topbar__status-item--${indicator.status}`"
-        :data-status="indicator.status"
-        :data-testid="`status-${indicator.key}`"
+  <UidMenu v-if="visible.length > 0" placement="bottom-end">
+    <template #trigger>
+      <button
+        type="button"
+        class="admin-topbar__icon-btn admin-topbar__status-btn"
+        :class="`admin-topbar__status-btn--${worst}`"
+        data-testid="status-button"
+        :data-status="worst"
+        :aria-label="summary"
+        :title="summary"
       >
-        <UidTooltip :content="tooltip(indicator)">
-          <span class="admin-topbar__status-inner">
-            <UidIcon :icon="icons[indicator.status]" :size="16" />
-            <span class="admin-topbar__status-label">{{ indicator.label }}</span>
-          </span>
-        </UidTooltip>
-      </router-link>
-      <component
-        :is="indicator.url ? 'a' : 'span'"
-        v-else
-        :href="indicator.url ?? undefined"
-        :target="indicator.url ? '_blank' : undefined"
-        :rel="indicator.url ? 'noopener' : undefined"
-        class="admin-topbar__status-item"
-        :class="`admin-topbar__status-item--${indicator.status}`"
-        :data-status="indicator.status"
-        :data-testid="`status-${indicator.key}`"
-      >
-        <UidTooltip :content="tooltip(indicator)">
-          <span class="admin-topbar__status-inner">
-            <UidIcon :icon="icons[indicator.status]" :size="16" />
-            <span class="admin-topbar__status-label">{{ indicator.label }}</span>
-          </span>
-        </UidTooltip>
-      </component>
+        <UidIcon :icon="icons[worst]" :size="18" data-icon="status" />
+        <span
+          class="admin-topbar__bell-badge"
+          :class="`admin-topbar__status-badge--${worst}`"
+          aria-hidden="true"
+        >
+          {{ display }}
+        </span>
+      </button>
     </template>
-  </div>
+
+    <UidMenuLabel>{{ tr('Состояние системы') }}</UidMenuLabel>
+    <UidMenuItem
+      v-for="indicator in visible"
+      :key="indicator.key"
+      class="admin-topbar__status-item"
+      :class="`admin-topbar__status-item--${levelOf(indicator)}`"
+      :icon="icons[levelOf(indicator)]"
+      :hint="indicator.detail || undefined"
+      :aria-label="accessibleName(indicator)"
+      :data-status="levelOf(indicator)"
+      :data-testid="`status-${indicator.key}`"
+      @click="follow(indicator)"
+    >
+      {{ indicator.label }}
+    </UidMenuItem>
+  </UidMenu>
 </template>
 
 <style scoped>
-.admin-topbar__status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--uid-space-xs);
-  /* A squeezed pill wraps onto two lines; the breadcrumbs give way instead. */
-  flex-shrink: 0;
-  white-space: nowrap;
+/* The button wears the colour of the worst status. The hover rule of the
+   icon buttons would turn it back to the neutral text colour. */
+.admin-topbar__status-btn--error,
+.admin-topbar__status-btn--error:hover {
+  color: var(--uid-danger);
 }
 
-.admin-topbar__status-item {
-  display: inline-flex;
-  align-items: center;
-  color: inherit;
-  text-decoration: none;
+.admin-topbar__status-btn--warning,
+.admin-topbar__status-btn--warning:hover {
+  color: var(--uid-warning);
 }
 
-.admin-topbar__status-inner {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--uid-space-xs);
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  line-height: 18px;
+/* The badge is the bell's, which is red: right for an error, too loud for a
+   warning. The digit is dark ink on amber because white on amber is hard to
+   read in either theme. */
+.admin-topbar__status-badge--warning {
+  background: var(--uid-warning);
+  color: var(--uid-color-zinc-900, #18181b);
 }
 
-.admin-topbar__status-item--warning .admin-topbar__status-inner {
-  color: var(--uid-color-warning);
-  background: var(--uid-color-warning-subtle);
+.admin-topbar__status-badge--unknown {
+  background: var(--uid-text-secondary);
+  color: var(--uid-surface-raised);
 }
 
-.admin-topbar__status-item--error .admin-topbar__status-inner {
-  color: var(--uid-color-danger);
-  background: var(--uid-color-danger-subtle);
+.admin-topbar__status-item--error :deep(.uid-menu-item__icon) {
+  color: var(--uid-danger);
 }
 
-.admin-topbar__status-item--unknown .admin-topbar__status-inner {
+.admin-topbar__status-item--warning :deep(.uid-menu-item__icon) {
+  color: var(--uid-warning);
+}
+
+.admin-topbar__status-item--unknown :deep(.uid-menu-item__icon) {
   color: var(--uid-text-secondary);
-  background: var(--uid-color-bg-subtle, #f3f4f6);
-}
-
-/* The word goes first on a narrow screen: the icon and its colour already
-   carry the alarm (the tooltip still names it), and the header has the
-   breadcrumbs to fit. The same width shrinks the search field to its icon. */
-@media (max-width: 1100px) {
-  .admin-topbar__status-label {
-    display: none;
-  }
 }
 </style>

@@ -542,6 +542,16 @@ and nowhere to put it: `$admin->statusIndicators([...])` and the
 draws the indicator, the plugin answers for its state (`key()` and
 `state()`) — see [system.status](../../ru/api/system.md) (in Russian).
 
+The header holds one button however many indicators there are. While every
+status is `ok` it is not drawn at all. Once something is off it appears: an
+icon in the colour of the worst status, the number of indicators that are not
+`ok`, and a menu beneath it that lists them, the worst first. Each item shows
+the indicator's `label` with its `detail` under it, and follows its `url` (an
+in-panel path without a page reload, an `http(s)://` address in a new tab; with
+no `url` the item only states the fact). Before 1.91.0 every indicator was a
+chip of its own in the bar, and three of them pushed the search field and the
+breadcrumbs aside.
+
 ## See also
 
 - [Screens](screens.md) — `DashboardScreen` extends `Screen`
