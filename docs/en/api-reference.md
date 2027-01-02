@@ -183,6 +183,16 @@ with `.view` but not `.update` sees the fields disabled and no "Save".
 | POST | `notifications/markAllAsRead` | |
 | POST | `notifications/destroy` | |
 
+### launcher
+
+| Method | Path | |
+|---|---|---|
+| GET | `launcher/state` | The app launcher's shortcuts in the person's panel and the ones they can add. |
+| POST | `launcher/layout` | Saves the person's layout, `{pinned: [keys]}`. |
+| POST | `launcher/reset` | Back to the defaults. |
+
+See [App launcher](concepts/launcher.md#6-http-api).
+
 ### import
 
 | Method | Path | |

@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useThemeStore } from '../../stores/theme'
 import { useLocaleStore } from '../../stores/locale'
 import { useNotificationsStore } from '../../stores/notifications'
+import { useLauncherStore } from '../../stores/launcher'
 import type { AdminBootstrap, AdminUser } from '../../types/bootstrap'
 
 const Stub = defineComponent({ name: 'Stub', render: () => h('div') })
@@ -86,6 +87,27 @@ describe('AdminTopBar', () => {
     expect(wrapper.find('[data-icon="bell"]').exists()).toBe(true)
     expect(wrapper.find('[data-icon="moon"]').exists()).toBe(true)
     expect(wrapper.find('[data-icon="globe"]').exists()).toBe(true)
+  })
+
+  it('puts the app launcher right before the bell once the person has a shortcut', async () => {
+    useLauncherStore().apply({
+      pinned: [{ key: 'docs', label: 'Docs', icon: null, href: '/docs', target: 'same', group: null, mode: 'default', order: 0, badge: null, source: 'registry' }],
+      available: [],
+    })
+    const wrapper = await mountBar()
+
+    const order = wrapper.findAll('[data-icon]').map((el) => el.attributes('data-icon'))
+    expect(order).toContain('layout-grid')
+    expect(order.indexOf('layout-grid') + 1).toBe(order.indexOf('bell'))
+  })
+
+  it('draws no launcher button for a person without shortcuts', async () => {
+    const wrapper = await mountBar()
+
+    expect(wrapper.find('[data-testid="launcher-button"]').exists()).toBe(false)
+    expect(wrapper.find('[data-icon="layout-grid"]').exists()).toBe(false)
+    // The rest of the bar is as it was.
+    expect(wrapper.find('[data-icon="bell"]').exists()).toBe(true)
   })
 
   it('renders breadcrumbs with current marker on last', async () => {

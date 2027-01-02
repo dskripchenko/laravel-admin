@@ -7,8 +7,9 @@ import { useAuthStore } from './stores/auth'
 import { useNotificationsStore } from './stores/notifications'
 import { useManifestStore } from './stores/manifest'
 import { useMenuStore } from './stores/menu'
+import { useLauncherStore } from './stores/launcher'
 import { adminEvents } from './plugins/events'
-import type { AdminBootstrap } from './types/bootstrap'
+import type { AdminBootstrap, AdminLauncher } from './types/bootstrap'
 
 const baseBootstrap: AdminBootstrap = {
   csrf: 'csrf-test',
@@ -218,6 +219,63 @@ describe('createAdminApp: the logout', () => {
     useAuthStore().user = null
     await vi.advanceTimersByTimeAsync(120_000)
     expect(asked()).toBe(1)
+  })
+})
+
+describe('createAdminApp: the app launcher', () => {
+  afterEach(() => {
+    useNotificationsStore().stopPolling()
+    useMenuStore().stopPolling()
+  })
+
+  const shortcut = (key: string, mode: 'required' | 'default' | 'optional' = 'default') => ({
+    key, label: key, icon: null, href: `/${key}`, target: 'same' as const, group: null,
+    mode, order: 0, badge: null, source: 'registry' as const,
+  })
+  const launcher: AdminLauncher = { pinned: [shortcut('docs'), shortcut('repo')], available: [shortcut('wiki', 'optional')] }
+
+  it('has the shortcuts from the bootstrap at once, with no request for them', () => {
+    const { client } = createAdminApp({ ...baseBootstrap, launcher }, { skipManifestLoad: true })
+    const mock = new MockAdapter(client.raw)
+
+    const store = useLauncherStore()
+    expect(store.pinned.map((a) => a.key)).toEqual(['docs', 'repo'])
+    expect(store.available.map((a) => a.key)).toEqual(['wiki'])
+    expect(mock.history.get.filter((r) => r.url === '/launcher/state')).toHaveLength(0)
+  })
+
+  it('forgets the shortcuts of the person who left, an open panel included', async () => {
+    createAdminApp({ ...baseBootstrap, launcher }, { skipManifestLoad: true })
+    const store = useLauncherStore()
+    store.open()
+
+    useAuthStore().user = null
+    await nextTick()
+
+    expect(store.hasApps).toBe(false)
+    expect(store.isOpen).toBe(false)
+  })
+
+  it('fetches the shortcuts at a login with no reload, as the bootstrap of a guest had none', async () => {
+    const { client } = createAdminApp({ ...baseBootstrap, user: null }, { skipManifestLoad: true })
+    const mock = new MockAdapter(client.raw)
+    mock.onGet('/launcher/state').reply(200, { success: true, payload: launcher })
+    mock.onGet('/notifications/unread').reply(200, { success: true, payload: { count: 0, data: [] } })
+    const store = useLauncherStore()
+    expect(store.hasApps).toBe(false)
+
+    useAuthStore().user = baseBootstrap.user
+    await vi.waitFor(() => expect(store.hasApps).toBe(true))
+
+    expect(store.pinned.map((a) => a.key)).toEqual(['docs', 'repo'])
+  })
+
+  it('does not ask for shortcuts while nobody is signed in', async () => {
+    const { client } = createAdminApp({ ...baseBootstrap, user: null }, { skipManifestLoad: true })
+    const mock = new MockAdapter(client.raw)
+    await nextTick()
+
+    expect(mock.history.get.filter((r) => r.url === '/launcher/state')).toHaveLength(0)
   })
 })
 

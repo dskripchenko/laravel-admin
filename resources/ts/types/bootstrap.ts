@@ -60,6 +60,30 @@ export interface AdminLoginNotice {
   tone: 'danger' | 'warning' | 'info' | 'success'
 }
 
+/** One shortcut of the app launcher (Launcher\LauncherApp on the server). */
+export interface AdminLauncherApp {
+  key: string
+  label: string
+  /** A name in the panel's icon registry; null draws the first letter. */
+  icon: string | null
+  /** An http(s) address or a path on this host; the server refuses any other. */
+  href: string
+  target: 'same' | 'blank'
+  group: string | null
+  /** required: always in the panel; default: there until removed; optional: waits under "Available". */
+  mode: 'required' | 'default' | 'optional'
+  order: number
+  /** The address that answers { success, payload: { count } }; null: no counter. */
+  badge: string | null
+  source: 'registry' | 'custom'
+}
+
+/** The person's app launcher: what is pinned, in order, and what they may add. */
+export interface AdminLauncher {
+  pinned: AdminLauncherApp[]
+  available: AdminLauncherApp[]
+}
+
 export interface AdminBrand {
   name?: string
   /** The logo image's URL, for the sidebar and the auth pages. */
@@ -121,6 +145,8 @@ export interface AdminBootstrap {
   config: AdminBootstrapConfig
   /** Demo mode; null or absent when it is off. */
   demo?: AdminDemo | null
+  /** The app launcher's shortcuts; absent when the person sees none (and on older backends). */
+  launcher?: AdminLauncher
   /** The login page's external ways in; absent on older backends. */
   externalLogins?: AdminExternalLogin[]
   /** A message for the login page (why an external sign-in failed), shown once. */

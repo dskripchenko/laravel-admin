@@ -52,6 +52,8 @@ Admin::menu()->add(
   trait).
 - **Settings** — singleton-style configuration screens.
 - **Notifications** — bell badge + drawer (Database notifications).
+- **App launcher**: a top-bar button and a side panel of shortcuts to other
+  apps, with counters and each person's own layout.
 - **API tokens** — Sanctum integration in Profile (conditional).
 - **Theming** — light/dark + per-user preference, `@dskripchenko/ui`
   design tokens.
@@ -98,6 +100,7 @@ package's `.d.cts` files, because they re-export the ESM declarations.
   [Widgets & Dashboards](docs/en/concepts/widgets-and-dashboards.md) ·
   [Menu](docs/en/concepts/menu.md) ·
   [Navigation](docs/en/concepts/navigation.md) ·
+  [App launcher](docs/en/concepts/launcher.md) ·
   [States & forms](docs/en/concepts/states-and-forms.md) ·
   [Actions](docs/en/concepts/actions.md) ·
   [Permissions](docs/en/concepts/permissions.md) ·

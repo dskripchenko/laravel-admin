@@ -90,11 +90,11 @@ sequenceDiagram
 | Слой | Что | Путь |
 |---|---|---|
 | `createAdminApp` | Точка входа: client, stores, router, registries, mount. | `resources/ts/createAdminApp.ts` |
-| Stores (Pinia) | auth/manifest/menu/theme/locale/notifications/resourceIndex/resourceForm/screen/dashboard. | `resources/ts/stores/*` |
+| Stores (Pinia) | auth/manifest/menu/theme/locale/notifications/launcher/resourceIndex/resourceForm/screen/dashboard. | `resources/ts/stores/*` |
 | Router | `buildRoutesFromManifest` + auth-guard + title-guard. | `resources/ts/router/*` |
 | Render | `FieldRenderer`, `LayoutRenderer`, `WidgetRenderer`, `provideFormState`. | `resources/ts/components/render/*` |
 | Pages | `HomePage`, `ResourceIndexPage`, `ResourceFormPage`, `ResourceViewPage`, `ScreenPage`, `DashboardPage`, `ProfilePage`, `ImportWizardPage`, `FieldGalleryPage`. | `resources/ts/components/*` |
-| Shell | `AdminApp`, `AdminTopBar`, `AdminSidebar`, `AdminSidebarNode`, `BrandLogo`, `NotificationsDrawer`. | `resources/ts/components/shell/*` |
+| Shell | `AdminApp`, `AdminTopBar`, `AdminSidebar`, `AdminSidebarNode`, `BrandLogo`, `NotificationsDrawer`, `LauncherButton`, `LauncherDrawer`, `AdminDrawerShell`. | `resources/ts/components/shell/*` |
 
 ## Ключевые контракты
 

@@ -315,6 +315,27 @@ final class Admin
     }
 
     /**
+     * Registers shortcuts of the app launcher (the grid in the top bar's side
+     * panel) for the panel being registered; see {@see Launcher\LauncherApp}.
+     * Without any the button is not drawn.
+     *
+     *   $admin->launcherApps([
+     *       LauncherApp::make('docs', 'Documentation')->icon('book-open')->href('https://docs.example.com')->blank(),
+     *   ]);
+     *
+     * @param  Launcher\LauncherApp|list<Launcher\LauncherApp>  $apps
+     */
+    public function launcherApps(Launcher\LauncherApp|array $apps): self
+    {
+        $launcher = $this->app->make(Launcher\AppLauncher::class);
+        foreach (is_array($apps) ? $apps : [$apps] as $app) {
+            $launcher->add($app, $this->registrationPanel);
+        }
+
+        return $this;
+    }
+
+    /**
      * Access to MenuRegistry — the fluent API for building a hierarchical menu.
      *
      *   $admin->menu()->add(MenuNode::make('shop', 'Shop')->children([...]));
