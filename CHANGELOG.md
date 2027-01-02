@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 1.89.2
+
 ### Changed
 
 - **The bundle's fingerprint no longer reacts to tooling.** `npm run check:app`
