@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router'
 import { defineComponent, h } from 'vue'
 import { createAdminRouter } from './index'
 import { useAuthStore } from '../stores/auth'
+import { useManifestStore } from '../stores/manifest'
 import type { AdminManifest } from '../stores/manifest'
 import type { AdminBootstrap, AdminUser } from '../types/bootstrap'
 
@@ -151,5 +152,37 @@ describe('createAdminRouter', () => {
     auth.hydrate(mkBootstrap({ user: mkUser() }))
     await router.push('/')
     expect(document.title).toBe('Главная · Test')
+  })
+
+  it('does not put "404" in the tab while a deep link waits for the manifest', async () => {
+    // The dynamic routes exist only after the manifest, so during boot every
+    // deep link is a catch-all match. Reloading a page that exists flashed
+    // "404" in the tab for as long as the manifest took.
+    document.title = 'Server title'
+    const router = mkRouter()
+    useAuthStore().hydrate(mkBootstrap({ user: mkUser(), permissions: ['admin.users.view'] }))
+    const manifest = useManifestStore()
+    expect(manifest.bootResolved).toBe(false)
+
+    await router.push('/r/users')
+    expect(router.currentRoute.value.name).toBe('admin.notFound')
+    expect(document.title).toBe('Server title')
+
+    router.replaceManifestRoutes(sampleManifest)
+    await router.replace(router.currentRoute.value.fullPath)
+    expect(router.currentRoute.value.name).toBe('admin.resource.users.index')
+    expect(document.title).toBe('Users · Test')
+  })
+
+  it('gives a genuine 404 its title once the manifest gate has opened', async () => {
+    document.title = 'Server title'
+    const router = mkRouter()
+    useAuthStore().hydrate(mkBootstrap({ user: mkUser(), permissions: ['*'] }))
+    await router.push('/no-such-page')
+    expect(document.title).toBe('Server title')
+
+    useManifestStore().bootResolved = true
+    router.refreshTitle()
+    expect(document.title).toBe('404 · Test')
   })
 })

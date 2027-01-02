@@ -97,6 +97,10 @@ export function useBreadcrumbs(): ComputedRef<Crumb[]> {
     const trail = activeTrail.value
     const crumbs: Crumb[] = []
 
+    // Until the manifest has brought the dynamic routes a deep link sits in the
+    // catch-all, which is a boot artefact: its "404" must not flash in the bar.
+    if (name === 'admin.notFound' && !manifest.bootResolved) return crumbs
+
     // 'compact' (admin.navigation.breadcrumbs): the area, the screen, its tab
     // and the record — the menu's groups, which lead nowhere, are left out.
     const compact = userNav.config.breadcrumbs === 'compact'

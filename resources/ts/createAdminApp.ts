@@ -334,6 +334,16 @@ export function createAdminApp(
 
     const menuStore = useMenuStore()
 
+    // The tab's title of a catch-all match is held back while the manifest is
+    // on its way (see createAdminRouter); when the gate opens, a genuine 404
+    // gets it.
+    watch(
+      () => manifestStore.bootResolved,
+      (ready) => {
+        if (ready) router.refreshTitle()
+      },
+    )
+
     const loadAndApply = async (): Promise<void> => {
       // The sidebar menu is fetched in parallel with the manifest, from the
       // backend's menu endpoint.
