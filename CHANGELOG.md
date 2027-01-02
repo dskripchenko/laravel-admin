@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The bundle's fingerprint no longer reacts to tooling.** `npm run check:app`
+  used to hash the whole `devDependencies` block, so a bump of size-limit, a
+  linter or a test runner (the usual Dependabot pull request) failed CI on
+  "Prebuilt bundle is up to date" although `public/` could not have changed.
+  It now hashes `dependencies`, `peerDependencies` and only the
+  devDependencies that end up in the bundle (the UI kit, the WYSIWYG, Vue, the
+  router, Pinia, axios, Quill, Vite and its Vue plugin). A bump of any of those
+  still asks for `npm run build:app`.
+
 ### Fixed
 
 - **Reloading a page no longer flashes "404" in the tab and the breadcrumbs.**
